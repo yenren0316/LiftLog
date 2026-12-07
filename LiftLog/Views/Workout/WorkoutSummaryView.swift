@@ -56,7 +56,7 @@ struct WorkoutSummaryView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 if !summary.records.isEmpty {
-                    NewRecordsCard(records: summary.records, unit: unit, bounces: appeared && !reduceMotion)
+                    NewRecordsCard(records: summary.records, unit: unit, appeared: appeared, reduceMotion: reduceMotion)
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
@@ -170,11 +170,19 @@ struct WorkoutSummaryView: View {
 }
 
 /// 「新紀錄」區塊（完成畫面的最上方）：獎盃、每個刷新紀錄的動作、這次的估算 1RM、之前最好的估算 1RM。
-/// 獎盃在畫面出現時彈一次（.symbolEffect(.bounce)）；系統開啟「減少動態效果」時不播
+/// 獎盃在畫面出現時彈一次（.symbolEffect(.bounce)）。新的估算 1RM 是大字，外面一筆手繪的圈（CHANGE_19 §4，參考 grug），
+/// 畫的過程約 0.6 秒，和完成的 success 觸覺同時；主要文字色（新紀錄不是建議值，CHANGE_13 §3）。
+/// 系統開啟「減少動態效果」時不彈、圈直接畫好
 private struct NewRecordsCard: View {
     var records: [NewRecords.Record]
     var unit: WeightUnit
-    var bounces: Bool
+    var appeared: Bool
+    var reduceMotion: Bool
+
+    /// 手繪的圈畫到哪裡（0～1）
+    @State private var drawn: CGFloat = 0
+
+    private var bounces: Bool { appeared && !reduceMotion }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -186,20 +194,39 @@ private struct NewRecordsCard: View {
                     .symbolEffect(.bounce, options: .nonRepeating, value: bounces)
             }
             ForEach(records) { record in
-                HStack(alignment: .firstTextBaseline) {
-                    Text(record.name).font(.body.weight(.semibold))
-                    Spacer(minLength: 12)
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text("估算 1RM \(unit.formatWithUnit(kg: record.estimated1RM))")
-                            .font(.body.weight(.semibold).monospacedDigit())
-                        Text("之前 \(unit.formatWithUnit(kg: record.previous1RM))")
-                            .font(.subheadline.monospacedDigit())
-                            .foregroundStyle(Theme.textSecondary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(record.name)・估算 1RM").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.textSecondary)
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(unit.format(kg: record.estimated1RM))
+                            .font(.system(size: 44, weight: .heavy, design: .rounded).monospacedDigit())
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 6)
+                            .overlay {
+                                HandDrawnCircle()
+                                    .trim(from: 0, to: drawn)
+                                    .stroke(Theme.textPrimary, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                                    .padding(-4)
+                            }
+                        Text(unit.symbol).font(.title3.weight(.bold)).foregroundStyle(Theme.textSecondary)
                     }
+                    Text("之前 \(unit.formatWithUnit(kg: record.previous1RM))")
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(Theme.textSecondary)
                 }
+                .padding(.leading, 4)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(record.name)，估算 1RM \(unit.formatWithUnit(kg: record.estimated1RM))，之前 \(unit.formatWithUnit(kg: record.previous1RM))")
             }
         }
         .card()
+        .onChange(of: appeared, initial: true) { _, shown in
+            guard shown, drawn == 0 else { return }
+            if reduceMotion {
+                drawn = 1
+            } else {
+                withAnimation(.easeOut(duration: 0.6).delay(0.1)) { drawn = 1 }
+            }
+        }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("newRecords")
     }
