@@ -51,9 +51,12 @@ enum Metrics {
     static let controlHeight: CGFloat = 50
     /// 篩選膠囊的高度
     static let capsuleHeight: CGFloat = 38
+    /// 主按鈕（實體按鈕）的圓角（CHANGE_19 §1：圓角方形，像實體按鍵）
+    static let buttonRadius: CGFloat = 16
 }
 
-/// 主按鈕的外觀（Button 和 ShareLink 共用）：prominent 是 accent 實心，否則是 field 底
+/// 主按鈕的外觀（Button 和 ShareLink 共用）：prominent 是 accent 實心，否則是 field 底。
+/// 唇邊和按下的下沉由 TactileButtonStyle 畫（CHANGE_19 §1）
 struct PrimaryButtonLabel: View {
     var title: String
     var systemImage: String?
@@ -71,9 +74,56 @@ struct PrimaryButtonLabel: View {
         .font(.headline)
         .foregroundStyle(prominent ? Theme.onAccent : Theme.textPrimary)
         .frame(maxWidth: .infinity, minHeight: Metrics.controlHeight)
-        .background(prominent ? Theme.accent.opacity(isEnabled ? 1 : 0.4) : Theme.field, in: .capsule)
-        .contentShape(.capsule)
+        .background(prominent ? Theme.accent.opacity(isEnabled ? 1 : 0.4) : Theme.field,
+                    in: .rect(cornerRadius: Metrics.buttonRadius, style: .continuous))
+        .contentShape(.rect(cornerRadius: Metrics.buttonRadius, style: .continuous))
     }
+}
+
+/// 實體按鈕（CHANGE_19 §1，參考 (Not Boring) Camera）：主要動作用。底下一條較深的唇邊（prominent 是 accentLip，
+/// 否則是頁面底色），按下時下沉、唇邊收起，放開彈回，按下時一下輕的 impact 觸覺。
+/// 停用時沒有唇邊；系統「增加對比」開啟時改成 2 pt 主要文字色的外框，不靠唇邊的陰影
+struct TactileButtonStyle: ButtonStyle {
+    var prominent = true
+
+    /// 唇邊露出的高度
+    static let lip: CGFloat = 5
+
+    func makeBody(configuration: Configuration) -> some View {
+        TactileBody(configuration: configuration, prominent: prominent)
+    }
+
+    private struct TactileBody: View {
+        let configuration: Configuration
+        let prominent: Bool
+        @Environment(\.colorSchemeContrast) private var contrast
+        @Environment(\.isEnabled) private var isEnabled
+
+        var body: some View {
+            let pressed = configuration.isPressed
+            let shape = RoundedRectangle(cornerRadius: Metrics.buttonRadius, style: .continuous)
+            let outlined = contrast == .increased
+            let lip = isEnabled && !outlined ? TactileButtonStyle.lip : 0
+            configuration.label
+                .offset(y: pressed ? max(lip - 1, 0) : 0)
+                .overlay {
+                    if outlined { shape.strokeBorder(Theme.textPrimary, lineWidth: 2) }
+                }
+                .background {
+                    shape.fill(prominent ? Theme.accentLip : Theme.background).offset(y: lip)
+                }
+                .padding(.bottom, lip)
+                .opacity(outlined && pressed ? 0.7 : 1)
+                .animation(.spring(duration: 0.18, bounce: 0.35), value: pressed)
+                .sensoryFeedback(.impact(weight: .light), trigger: pressed) { _, new in new }
+        }
+    }
+}
+
+extension ButtonStyle where Self == TactileButtonStyle {
+    /// 實體按鈕（主要動作）
+    static var tactile: TactileButtonStyle { TactileButtonStyle() }
+    static func tactile(prominent: Bool) -> TactileButtonStyle { TactileButtonStyle(prominent: prominent) }
 }
 
 /// 主按鈕：全 App 只有這一種（CHANGE_07 B-4）
@@ -92,7 +142,7 @@ struct PrimaryButton: View {
         } label: {
             PrimaryButtonLabel(title: title, systemImage: systemImage, prominent: prominent, isEnabled: isEnabled)
         }
-        .buttonStyle(.pressable)
+        .buttonStyle(.tactile(prominent: prominent))
         .disabled(!isEnabled)
     }
 }

@@ -247,6 +247,7 @@ private struct BackupSettings: View {
                     ShareLink(item: exportURL) {
                         PrimaryButtonLabel(title: "匯出 JSON", systemImage: "square.and.arrow.up")
                     }
+                    .buttonStyle(.tactile)
                 }
                 PrimaryButton(title: "從 JSON 匯入", systemImage: "square.and.arrow.down", prominent: false) {
                     showingImporter = true

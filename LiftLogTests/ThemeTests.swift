@@ -9,8 +9,8 @@ struct ThemeTests {
         #expect(AppTheme.allCases.count == 6)
         for theme in AppTheme.allCases {
             let tokens = theme.palette.tokens
-            #expect(tokens.count == 12, "\(theme)")
-            #expect(Set(tokens.map(\.name)).count == 12, "\(theme)")
+            #expect(tokens.count == 13, "\(theme)")
+            #expect(Set(tokens.map(\.name)).count == 13, "\(theme)")
             #expect(tokens.allSatisfy { $0.hex <= 0xFFFFFF }, "\(theme)")
         }
     }
@@ -184,6 +184,21 @@ struct OffMainThreadRenderingTests {
             Shake(animatableData: 0.125).effectValue(size: CGSize(width: 100, height: 40)).m31
         }.value
         #expect(abs(transform - 8) < 0.001)
+    }
+
+    /// CHANGE_19 §1：實體按鈕的唇邊每個主題都有，是同一個強調色的暗版（看得出是按鈕的厚度），也和頁面、卡片底色分得開
+    @Test func accentLipIsADarkerAccentInEveryTheme() {
+        for theme in AppTheme.allCases {
+            let p = theme.palette
+            #expect(ThemeTests.brightness(p.accent) - ThemeTests.brightness(p.accentLip) >= 0.15, "\(theme)")
+            #expect(p.accentLip != p.background && p.accentLip != p.card, "\(theme)")
+            #expect(ThemeTests.contrast(p.accentLip, p.card) >= 1.3, "\(theme)")
+            // 同一個色相：每個色版都是強調色的 62%
+            let a = [(p.accent >> 16) & 0xFF, (p.accent >> 8) & 0xFF, p.accent & 0xFF]
+            let l = [(p.accentLip >> 16) & 0xFF, (p.accentLip >> 8) & 0xFF, p.accentLip & 0xFF]
+            #expect(zip(a, l).allSatisfy { abs(Double($1) - Double($0) * 0.62) <= 0.5 }, "\(theme)")
+        }
+        #expect(AppTheme.graphiteOrange.palette.accentLip == 0x9E5626)
     }
 
     /// CHANGE_10 §4：按壓色比卡片亮、和輸入框分得開，每個主題都有
