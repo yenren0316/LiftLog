@@ -20,7 +20,8 @@ struct TodayView: View {
                     NextCardView(content: NextCard.content(
                         active: session.map { NextCard.Active(dayType: $0.dayType, title: $0.title, startedAt: $0.startedAt) },
                         answers: snapshot.nextPlan, main: snapshot.suggestedMain, mainLogs: snapshot.suggestedMainLogs,
-                        unit: unit, now: snapshot.now)
+                        unit: unit, now: snapshot.now),
+                                 ring: RotationRing.nodes(next: snapshot.nextPlan.dayType, rotation: snapshot.trainingStatus.rotation)
                     ) {
                         // 有進行中的訓練：打開訓練畫面；沒有：帶著預設答案進入建立菜單（WorkoutLauncher）
                         if session != nil {
@@ -30,8 +31,7 @@ struct TodayView: View {
                         }
                     }
                     WeekCardView(regions: snapshot.dayRegions, now: snapshot.now,
-                                 week: snapshot.trainingStatus.thisWeek, next: snapshot.nextPlan.dayType,
-                                 reminder: snapshot.weekReminder) {
+                                 week: snapshot.trainingStatus.thisWeek, reminder: snapshot.weekReminder) {
                         coordinator.showingTrainingStatus = true
                     }
                 }
@@ -51,43 +51,55 @@ struct TodayView: View {
     }
 }
 
-/// 「下一次」卡：小字「下一次」、大字的日型、主項一行、動作數一行、全寬的「開始」。
-/// 有進行中的訓練時改成「進行中」、日型和訓練名稱、經過時間、「繼續」。整張卡（含按鈕）是一個按鈕
+/// 「下一次」卡（CHANGE_19 §2）：最上面是輪替環（環的中間是「下一次」和日型），點其他日型在環下面預覽它的下次主項；
+/// 下面是主項一行、動作數一行、全寬的實體按鈕「開始」。有進行中的訓練時改成「進行中」、日型和訓練名稱、經過時間、「繼續」。
+/// 環上的日型是按鈕，所以卡片本身不再是一個大按鈕（CHANGE_13 起整張卡可點）：開始和繼續只在按鈕上，
+/// 按鈕的無障礙標籤念出整張卡的內容
 private struct NextCardView: View {
     var content: NextCard.Content
+    var ring: [RotationRing.Node]
     var onOpen: () -> Void
 
+    @State private var preview: DayType?
+
     var body: some View {
-        Button(action: onOpen) {
-            VStack(alignment: .leading, spacing: 4) {
-                switch content {
-                case let .next(dayType, main, volume):
-                    caption("下一次")
-                    Text(dayType.title).font(.title.bold())
-                    mainText(main)
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    Text(volume).font(.subheadline).foregroundStyle(Theme.textSecondary)
-                    PrimaryButtonLabel(title: "開始").padding(.top, 10)
-                case let .active(active):
-                    caption("進行中")
-                    Text(active.dayType?.title ?? title(active)).font(.title.bold()).lineLimit(1)
-                    // 沒有日型（自由選動作）時，名稱已經是大字
-                    if active.dayType != nil {
-                        Text(title(active)).font(.subheadline.weight(.semibold)).lineLimit(1)
-                    }
-                    Label { ElapsedTimeText(since: active.startedAt) } icon: { Image(systemName: "timer") }
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.textSecondary)
-                    PrimaryButtonLabel(title: "繼續").padding(.top, 10)
+        VStack(alignment: .leading, spacing: 4) {
+            switch content {
+            case let .next(dayType, main, volume):
+                RotationRingView(nodes: ring, next: dayType, selected: $preview)
+                    .frame(maxWidth: .infinity)
+                    .padding(.bottom, 6)
+                if let node = ring.first(where: { $0.dayType == preview }) {
+                    RotationPreview(node: node)
+                        .padding(.bottom, 6)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
                 }
+                mainText(main)
+                    .font(.title3.weight(.bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Text(volume).font(.subheadline).foregroundStyle(Theme.textSecondary)
+                PrimaryButton(title: "開始", action: onOpen)
+                    .padding(.top, 10)
+                    .accessibilityLabel("下一次，\(dayType.title)，\(main.text)，\(volume)，開始")
+                    .accessibilityIdentifier("nextCard")
+            case let .active(active):
+                caption("進行中")
+                Text(active.dayType?.title ?? title(active)).font(.title.bold()).lineLimit(1)
+                // 沒有日型（自由選動作）時，名稱已經是大字
+                if active.dayType != nil {
+                    Text(title(active)).font(.subheadline.weight(.semibold)).lineLimit(1)
+                }
+                Label { ElapsedTimeText(since: active.startedAt) } icon: { Image(systemName: "timer") }
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.textSecondary)
+                PrimaryButton(title: "繼續", action: onOpen)
+                    .padding(.top, 10)
+                    .accessibilityLabel("進行中，\(active.dayType?.title ?? title(active))，繼續")
+                    .accessibilityIdentifier("nextCard")
             }
-            .padding(16)
         }
-        // 整張卡都能點，按下時換成按壓色（CHANGE_10 §4）
-        .buttonStyle(.tapCard)
-        .accessibilityIdentifier("nextCard")
+        .card(padding: 16)
     }
 
     private func caption(_ text: String) -> some View {
@@ -108,16 +120,13 @@ private struct NextCardView: View {
 }
 
 /// 「本週」卡：「N 天・N 組」（和訓練狀態的本週同一份數字）、點點日曆（最右邊一欄是本週，CHANGE_14 §1）和圖例、
-/// 輪替的四個膠囊、很久沒練的分類提醒。整張卡點一下打開「訓練狀態」浮窗；日曆的格子本身不能點
+/// 很久沒練的分類提醒（輪替的四個膠囊在 CHANGE_19 §2 換成「下一次」卡的輪替環）。整張卡點一下打開「訓練狀態」浮窗；日曆的格子本身不能點
 private struct WeekCardView: View {
     var regions: [Date: DayRegion]
     var now: Date
     var week: TrainingStatus.Period
-    var next: DayType
     var reminder: WeekCard.Reminder?
     var onOpen: () -> Void
-
-    private let columns = [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
 
     var body: some View {
         Button(action: onOpen) {
@@ -130,12 +139,6 @@ private struct WeekCardView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     WeekCalendar(regions: regions, now: now)
                     RegionLegend(style: .cells)
-                }
-                // 和建立菜單的日型一樣兩排：ME 一排、DE 一排
-                LazyVGrid(columns: columns, spacing: 8) {
-                    ForEach(WeekCard.rotation(next: next), id: \.dayType) { item in
-                        RotationCapsule(dayType: item.dayType, mark: item.mark)
-                    }
                 }
                 if let reminder {
                     Label(reminder.text, systemImage: "exclamationmark.circle")
@@ -220,30 +223,6 @@ private struct CalendarCell: View {
                     .strokeBorder(Theme.textPrimary, lineWidth: 1.5)
                     .padding(-2.5)
             }
-        }
-    }
-}
-
-/// 輪替的一個日型：這一輪練過的加勾勾；「下一次」強調色外框、「DE 上肢・下一次」；之後的不加標記
-private struct RotationCapsule: View {
-    var dayType: DayType
-    var mark: WeekCard.RotationMark
-
-    var body: some View {
-        HStack(spacing: 4) {
-            if mark == .done {
-                Image(systemName: "checkmark").font(.caption.weight(.bold))
-            }
-            Text(mark == .next ? "\(dayType.title)・下一次" : dayType.title)
-                .font(.footnote.weight(.semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-        }
-        .foregroundStyle(mark == .upcoming ? Theme.textSecondary : Theme.textPrimary)
-        .frame(maxWidth: .infinity, minHeight: 30)
-        .background(Theme.field, in: .capsule)
-        .overlay {
-            if mark == .next { Capsule().stroke(Theme.accent, lineWidth: 1.5) }
         }
     }
 }

@@ -30,6 +30,8 @@ nonisolated struct TrainingStatus: Sendable, Equatable {
         var lastMain: String?
         /// 下次的主項：建立菜單主項格的第一個建議
         var nextMain: String?
+        /// 下次的主項是熟悉日（CHANGE_19 §2 輪替環的預覽用；和建立菜單同一個 Prescription.isFamiliarization）
+        var nextFamiliarization = false
         /// 「下一次」卡推薦的日型
         var isNext = false
 
@@ -87,9 +89,13 @@ nonisolated extension TrainingStatus {
             // history 由新到舊；只算有完成組的訓練
             let last = history.sessions.first { $0.dayType == dayType && $0.items.contains { !$0.sets.isEmpty } }
             let lastMain = last?.items.first { ($0.role == .maxEffort || $0.role == .dynamicEffort) && !$0.sets.isEmpty }
+            let next = PlanRanking.suggestedMain(for: dayType, exercises: exercises, history: history, now: now)
             return Rotation(dayType: dayType, lastDate: last?.date, lastSessionID: last?.id,
                             lastMain: lastMain.flatMap { names[$0.exerciseID] },
-                            nextMain: PlanRanking.suggestedMain(for: dayType, exercises: exercises, history: history, now: now)?.name,
+                            nextMain: next?.name,
+                            nextFamiliarization: next.map {
+                                Prescription.isFamiliarization(role: Slot.main(for: dayType).role, logs: history.logs(for: $0.id))
+                            } ?? false,
                             isNext: dayType == nextDayType)
         }
         return TrainingStatus(thisWeek: period(thisWeekRange(now: now, calendar: weekCalendar)),

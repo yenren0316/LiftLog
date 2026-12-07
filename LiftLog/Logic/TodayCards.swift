@@ -67,7 +67,39 @@ nonisolated enum NextCard {
     }
 }
 
-/// 「本週」卡：點點日曆（最右邊一欄是本週）、輪替的四個膠囊、很久沒練的分類提醒
+/// 「下一次」卡的輪替環（CHANGE_19 §2，參考 Moonlitt 的月相）：四個日型依輪替順序排在環上（ME 下肢在最上面，順時針），
+/// 環上的弧是這一輪走到哪裡；點其他日型預覽它的下次主項。標記和「本週」卡以前的膠囊同一個函式（WeekCard.rotation），
+/// 下次主項和熟悉日來自訓練狀態（TrainingStatus，和建立菜單同一套函式）
+nonisolated enum RotationRing {
+    struct Node: Equatable, Sendable, Identifiable {
+        var dayType: DayType
+        var mark: WeekCard.RotationMark
+        /// 預覽的下次主項：「前蹲舉・熟悉日」「借力推舉」；沒有候選「—」
+        var nextMain: String
+        var id: DayType { dayType }
+    }
+
+    /// next：「下一次」卡的日型；rotation：訓練狀態的四列
+    static func nodes(next: DayType, rotation: [TrainingStatus.Rotation]) -> [Node] {
+        WeekCard.rotation(next: next).map { item in
+            let row = rotation.first { $0.dayType == item.dayType }
+            let main = row?.nextMain.map { $0 + (row?.nextFamiliarization == true ? "・熟悉日" : "") } ?? "—"
+            return Node(dayType: item.dayType, mark: item.mark, nextMain: main)
+        }
+    }
+
+    /// 環上的弧：這一輪練過的日型的比例（「下一次」是第幾個 ÷ 4；ME 下肢是新的一輪，0）
+    static func progress(next: DayType) -> Double {
+        Double(DayType.allCases.firstIndex(of: next) ?? 0) / Double(DayType.allCases.count)
+    }
+
+    /// 環中間的小字：「這一輪第 4 / 4 個」
+    static func position(next: DayType) -> String {
+        "這一輪第 \((DayType.allCases.firstIndex(of: next) ?? 0) + 1) / \(DayType.allCases.count) 個"
+    }
+}
+
+/// 「本週」卡：點點日曆（最右邊一欄是本週）、很久沒練的分類提醒（CHANGE_19 §2 起輪替的四個膠囊換成「下一次」卡的輪替環）
 nonisolated enum WeekCard {
     // MARK: 點點日曆（CHANGE_14 §1）
 
@@ -149,7 +181,8 @@ nonisolated enum WeekCard {
         case done, next, upcoming
     }
 
-    /// 依輪替順序（ME 下肢、ME 上肢、DE 下肢、DE 上肢）。next：「下一次」卡的日型（PlanDefaults.answers）
+    /// 依輪替順序（ME 下肢、ME 上肢、DE 下肢、DE 上肢）。next：「下一次」卡的日型（PlanDefaults.answers）。
+    /// CHANGE_19 §2 起是輪替環的標記（RotationRing.nodes）
     static func rotation(next: DayType) -> [(dayType: DayType, mark: RotationMark)] {
         let order = DayType.allCases
         let nextIndex = order.firstIndex(of: next) ?? 0
