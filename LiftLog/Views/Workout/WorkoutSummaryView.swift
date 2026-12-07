@@ -194,18 +194,19 @@ private struct NewRecordsCard: View {
                     .symbolEffect(.bounce, options: .nonRepeating, value: bounces)
             }
             ForEach(records) { record in
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 8) {
                     Text("\(record.name)・估算 1RM").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.textSecondary)
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    HStack(alignment: .firstTextBaseline, spacing: 14) {
                         Text(unit.format(kg: record.estimated1RM))
                             .font(.system(size: 44, weight: .heavy, design: .rounded).monospacedDigit())
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 6)
+                            .padding(.horizontal, 18)
+                            .padding(.vertical, 8)
                             .overlay {
+                                // 圈畫在數字外框裡面（最多再往外 7%），不碰到旁邊的單位和上下的小字
                                 HandDrawnCircle()
                                     .trim(from: 0, to: drawn)
                                     .stroke(Theme.textPrimary, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-                                    .padding(-4)
+                                    .padding(4)
                             }
                         Text(unit.symbol).font(.title3.weight(.bold)).foregroundStyle(Theme.textSecondary)
                     }

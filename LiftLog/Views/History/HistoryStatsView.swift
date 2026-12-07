@@ -12,7 +12,7 @@ struct HistoryStatsView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    MainLiftProgressCard(trends: stats.snapshot.mainLifts).id("mainLifts")
+                    MainLiftProgressCard(trends: stats.snapshot.mainLifts, now: stats.snapshot.now).id("mainLifts")
                     BodyWeightCard().id("weight")
                     CardioCard(minutes: stats.snapshot.weeklyCardioMinutes, now: stats.snapshot.now).id("cardio")
                     FrequencyCard(weeks: stats.snapshot.frequencyWeeks, months: stats.snapshot.frequencyMonths,
@@ -37,10 +37,14 @@ struct HistoryStatsView: View {
     }
 }
 
-/// 主項進步：90 天內有紀錄的「主」動作一列，估算 1RM、近 12 週的迷你折線、和 4 週前相比；點一列到動作詳情。
-/// 90 天內沒練的主項只寫一行數量
+/// 主項進步：最上面是選定主項的大圖（CHANGE_19 §5），下面 90 天內有紀錄的「主」動作一列，估算 1RM、近 12 週的迷你折線、
+/// 和 4 週前相比；點一列到動作詳情。90 天內沒練的主項只寫一行數量
 private struct MainLiftProgressCard: View {
     var trends: [UUID: StatsSnapshot.MainLiftTrend]
+    /// 統計快照的「現在」：大圖的最後一週是這一週
+    var now: Date
+
+    @State private var focused: UUID?
 
     @Query(filter: #Predicate<Exercise> { !$0.isArchived }, sort: \Exercise.name) private var exercises: [Exercise]
     @AppStorage(WeightUnit.storageKey) private var unit: WeightUnit = .kg
@@ -63,9 +67,12 @@ private struct MainLiftProgressCard: View {
                 Text("沒有標「主」的動作").font(.subheadline).foregroundStyle(Theme.textSecondary)
             } else if mains.isEmpty {
                 Text("近 90 天沒有主項的紀錄").font(.subheadline).foregroundStyle(Theme.textSecondary)
+            } else {
+                MainLiftFocus(mains: mains, trends: trends, now: now, focused: $focused)
+                    .padding(.bottom, 8)
             }
             ForEach(Array(mains.enumerated()), id: \.element.id) { index, exercise in
-                if index > 0 { Divider().overlay(Theme.separator) }
+                Divider().overlay(Theme.separator)
                 NavigationLink(value: exercise) { row(exercise, trends[exercise.id]) }
                     .buttonStyle(.tapRow)
                     .tapRowOutset()
@@ -99,6 +106,140 @@ private struct MainLiftProgressCard: View {
         }
         .padding(.vertical, 6)
         .padding(.horizontal, 8)
+    }
+}
+
+/// 主項進步的大圖（CHANGE_19 §5，參考 Tide Guide 的大圖表）：主項的選擇、估算 1RM 的大字和「和 4 週前比」、
+/// 近 12 週每週最好的估算 1RM 的折線和下面淡色的填滿（單一數列，強調色，ChartEmphasis）。
+/// 出現時（和換主項時）從左到右畫出來，系統開啟「減少動態效果」時直接顯示；
+/// 點一下或按住拖曳浮出那一週的數字（共用的 chartDateSelection，2 秒後消失）
+private struct MainLiftFocus: View {
+    var mains: [Exercise]
+    var trends: [UUID: StatsSnapshot.MainLiftTrend]
+    var now: Date
+    @Binding var focused: UUID?
+
+    @AppStorage(WeightUnit.storageKey) private var unit: WeightUnit = .kg
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var selected: Date?
+    /// 從左到右畫出來的進度（0～1）
+    @State private var revealed: CGFloat = 0
+
+    /// 週一開始的週（和統計快照的近 12 週一致）
+    private static let calendar = TrainingCount.weekCalendar()
+
+    var body: some View {
+        let exercise = mains.first { $0.id == focused } ?? mains[0]
+        let trend = trends[exercise.id]
+        let weeks = Self.weekStarts(count: trend?.weekly.count ?? 0, now: now)
+        let points = zip(weeks, trend?.weekly ?? []).compactMap { week, kg in kg.map { (week: week, value: unit.fromKg($0)) } }
+        let current = selected.flatMap { date in points.last { $0.week <= date } ?? points.first }
+        // y 軸只框住這個主項的範圍（填滿的下緣是範圍的底，不拉到 0）；x 軸一律是完整的 12 週
+        let values = points.map(\.value)
+        let spread = max((values.max() ?? 0) - (values.min() ?? 0), 0)
+        let margin = max(spread * 0.25, unit == .kg ? 2.5 : 5)
+        let low = max((values.min() ?? 0) - margin, 0), high = (values.max() ?? 0) + margin
+        let end = weeks.last.flatMap { Self.calendar.date(byAdding: .day, value: 6, to: $0) }
+        VStack(alignment: .leading, spacing: 10) {
+            if mains.count > 1 {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(mains) { main in
+                            FilterCapsule(title: main.name, isSelected: main.id == exercise.id) { focused = main.id }
+                        }
+                    }
+                }
+                .scrollClipDisabled()
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text("估算 1RM").font(.caption).foregroundStyle(Theme.textSecondary)
+                Text(trend?.current.map { unit.format(kg: $0) } ?? "—")
+                    .font(.system(size: 40, weight: .heavy, design: .rounded).monospacedDigit())
+                    .contentTransition(.numericText())
+                Text(unit.symbol).font(.headline).foregroundStyle(Theme.textSecondary)
+                Spacer(minLength: 8)
+                if let change = trend?.change, unit.format(kg: abs(change)) != "0" {
+                    // 正負號就看得出進步或退步，不用紅綠色（CHANGE_13 §3）
+                    Text("\(change > 0 ? "+" : "−")\(unit.format(kg: abs(change)))・和 4 週前比")
+                        .font(.footnote.monospacedDigit())
+                        .foregroundStyle(Theme.textSecondary)
+                } else {
+                    Text("和 4 週前一樣").font(.footnote).foregroundStyle(Theme.textSecondary)
+                }
+            }
+            if points.count >= 2 {
+                Chart {
+                    ForEach(points, id: \.week) { point in
+                        AreaMark(x: .value("週", point.week, unit: .weekOfYear, calendar: Self.calendar),
+                                 yStart: .value("下緣", low), yEnd: .value("估算 1RM", point.value))
+                            .foregroundStyle(LinearGradient(colors: [ChartEmphasis.series.opacity(0.28), ChartEmphasis.series.opacity(0)],
+                                                            startPoint: .top, endPoint: .bottom))
+                            .interpolationMethod(.monotone)
+                        LineMark(x: .value("週", point.week, unit: .weekOfYear, calendar: Self.calendar),
+                                 y: .value("估算 1RM", point.value))
+                            .foregroundStyle(ChartEmphasis.series)
+                            .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+                            .interpolationMethod(.monotone)
+                        PointMark(x: .value("週", point.week, unit: .weekOfYear, calendar: Self.calendar),
+                                  y: .value("估算 1RM", point.value))
+                            .foregroundStyle(ChartEmphasis.series)
+                            .symbolSize(point.week == current?.week ? ChartEmphasis.selectedPointSize : ChartEmphasis.pointSize)
+                    }
+                    if let current {
+                        RuleMark(x: .value("週", current.week, unit: .weekOfYear, calendar: Self.calendar),
+                                 yStart: .value("下緣", low), yEnd: .value("上緣", high))
+                            .foregroundStyle(Theme.textSecondary.opacity(0.25))
+                            .annotation(position: .overlay, alignment: .top, spacing: 0,
+                                        overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
+                                PeekLabel(text: label(current.week, current.value))
+                            }
+                    }
+                }
+                .chartYScale(domain: low...high)
+                .chartXScale(domain: (weeks.first ?? now)...(end ?? now))
+                .chartXAxis {
+                    AxisMarks(values: .stride(by: .weekOfYear, count: 4, calendar: Self.calendar)) { _ in
+                        AxisGridLine()
+                        AxisValueLabel(format: .dateTime.month(.defaultDigits).day())
+                    }
+                }
+                // 只畫格線：數字在大字和浮出的標籤裡，軸上的數字會被標籤蓋住
+                .chartYAxis { AxisMarks(position: .trailing) { _ in AxisGridLine() } }
+                .chartPlotStyle { $0.padding(.top, 24) }
+                .animation(.tap, value: current?.week)
+                .chartDateSelection($selected)
+                .mask(alignment: .leading) {
+                    GeometryReader { geo in Rectangle().frame(width: geo.size.width * revealed) }
+                }
+                .frame(height: 170)
+                .accessibilityIdentifier("mainLiftChart")
+                .accessibilityLabel("\(exercise.name)近 12 週的估算 1RM")
+                .accessibilityValue(current.map { label($0.week, $0.value) } ?? "")
+            }
+        }
+        .onChange(of: exercise.id, initial: true) { _, _ in reveal() }
+    }
+
+    /// 從左到右畫出來；減少動態效果時直接顯示
+    private func reveal() {
+        if reduceMotion {
+            revealed = 1
+        } else {
+            revealed = 0
+            withAnimation(.easeOut(duration: 0.9)) { revealed = 1 }
+        }
+    }
+
+    /// 「10/20 那週・130 kg」
+    private func label(_ week: Date, _ value: Double) -> String {
+        "\(week.formatted(.dateTime.month(.defaultDigits).day())) 那週・\(Units.number(unit.displayRounded(value))) \(unit.symbol)"
+    }
+
+    private static func weekStarts(count: Int, now: Date) -> [Date] {
+        (0..<count).reversed().compactMap { back in
+            calendar.date(byAdding: .weekOfYear, value: -back, to: now)
+                .flatMap { calendar.dateInterval(of: .weekOfYear, for: $0)?.start }
+        }
     }
 }
 
