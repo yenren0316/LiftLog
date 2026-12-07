@@ -173,6 +173,10 @@ struct WorkoutEditor<Header: View, Footer: View>: View {
 
             AdviceLine(advice: item.advice(unit: unit))
 
+            if let current = currentRow(item, rows: rows, exercise: exercise) {
+                currentSetPanel(current, item: item, exercise: exercise)
+            }
+
             if !item.note.isEmpty {
                 Text(item.note).font(.subheadline).foregroundStyle(Theme.textSecondary)
             }
@@ -250,6 +254,50 @@ struct WorkoutEditor<Header: View, Footer: View>: View {
                 .frame(width: 44, height: 36)
                 .contentShape(.rect)
         }
+    }
+
+    // MARK: - 目前這組（CHANGE_19 §3）
+
+    /// 目前這組在這張卡片裡時（進行中的訓練、重量型或輔助型）：那一列
+    private func currentRow(_ item: SessionExercise, rows: [SetRowInfo], exercise: Exercise) -> SetRowInfo? {
+        guard session.isActive, exercise.logType == .weight || exercise.logType == .assisted,
+              let current = session.currentSet, current.item === item else { return nil }
+        return rows.first { $0.set === current.set }
+    }
+
+    private func currentSetPanel(_ row: SetRowInfo, item: SessionExercise, exercise: Exercise) -> some View {
+        let set = row.set
+        let resolved = SetLogic.resolved(entered: set.values, placeholder: row.placeholder)
+        return CurrentSetPanel(
+            number: row.number,
+            weightKg: resolved.weightKg,
+            weightIsPlaceholder: set.weightKg == nil,
+            reps: resolved.reps,
+            repsIsPlaceholder: set.reps == nil,
+            unit: unit,
+            step: RoundingSteps.step(equipment: exercise.equipment, unit: unit),
+            allowsNegative: SetLogic.allowsNegativeLoad(logType: exercise.logType, equipment: exercise.equipment),
+            isAssisted: exercise.logType == .assisted,
+            unilateral: exercise.tags.contains(.unilateral),
+            canComplete: SetLogic.canComplete(resolved, logType: exercise.logType, equipment: exercise.equipment),
+            setWeightKg: { kg in
+                // 和在表格裡輸入一樣寫進那一組；表格的輸入中文字清掉，才會顯示新的值
+                clearDrafts(set)
+                set.weightKg = kg
+                WorkoutActions.save(context)
+            },
+            setReps: { reps in
+                clearDrafts(set)
+                set.reps = reps
+                WorkoutActions.save(context)
+            },
+            complete: {
+                withAnimation(.tap) { _ = toggle(row) }
+                // 這個動作的組都做完了：捲到下一個動作（目前這組移到那張卡片）
+                if let next = session.currentSet?.item, next !== item { scrollTarget = next.id }
+            }
+        )
+        .listRowSeparator(.hidden)
     }
 
     // MARK: - 推導

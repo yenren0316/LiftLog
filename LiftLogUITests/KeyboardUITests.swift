@@ -103,15 +103,15 @@ final class KeyboardUITests: XCTestCase {
         let first = app.textFields["臥推-1-weight"].firstMatch
         let second = app.textFields["臥推-2-weight"].firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 5) && second.exists)
-        func openKeyboard() async -> Bool {
+        func openKeyboard(_ field: XCUIElement) async -> Bool {
             for _ in 0..<2 {
-                first.tap()
+                field.tap()
                 if await waitForKeyboard(true, timeout: 4) { return true }
             }
             return false
         }
-        func tapAndExpectHidden(_ name: String, _ tap: () -> Void) async {
-            let opened = await openKeyboard()
+        func tapAndExpectHidden(_ name: String, opening field: XCUIElement? = nil, _ tap: () -> Void) async {
+            let opened = await openKeyboard(field ?? first)
             XCTAssertTrue(opened, "\(name)：要先打開鍵盤")
             try? await Task.sleep(for: .seconds(0.6))
             tap()
@@ -133,17 +133,25 @@ final class KeyboardUITests: XCTestCase {
             XCTAssertFalse(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'candidate-'")).firstMatch.exists,
                            "\(name)：不該有候選列")
         }
-        // 組與組之間：第 1 組和第 2 組中間的空隙，靠左（組號的左邊）
-        await tapAndExpectHidden("組與組之間") {
+        // 組與組之間：第 1 組和第 2 組中間的空隙，靠左（組號的左邊）。
+        // CHANGE_19 §3 起表格上面有「目前這組」，打開第 1 組的鍵盤時第 2 組在鍵盤後面：打開第 2 組的，兩列都在鍵盤上方
+        await tapAndExpectHidden("組與組之間", opening: second) {
             app.point(x: 8, y: (first.frame.maxY + second.frame.minY) / 2).tap()
         }
         // 說明列（預設參數「3–4 組 × 8–12 下・休息 60–90 秒」）
         await tapAndExpectHidden("說明列") {
             app.staticTexts.matching(NSPredicate(format: "label CONTAINS '休息'")).firstMatch.tap()
         }
-        // 動作標題（點了也會打開動作說明，關掉它）
-        await tapAndExpectHidden("動作標題") {
-            app.buttons.matching(NSPredicate(format: "label BEGINSWITH '臥推'")).firstMatch.tap()
+        // 動作標題（點了也會打開動作說明，關掉它）。CHANGE_19 §3 起臥推的標題和組之間隔著「目前這組」，
+        // 鍵盤打開時標題在畫面外：改用下一張卡片（輔助引體向上，標題就在組的上面），先捲到它
+        let pullField = app.textFields["輔助引體向上-1-weight"].firstMatch
+        for _ in 0..<8 where !(pullField.exists && pullField.isHittable) {
+            app.swipeUp(velocity: .slow)
+            try await Task.sleep(for: .seconds(0.5))
+        }
+        XCTAssertTrue(pullField.isHittable, "要捲到輔助引體向上的組")
+        await tapAndExpectHidden("動作標題", opening: pullField) {
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH '輔助引體向上'")).firstMatch.tap()
         }
         try await Task.sleep(for: .seconds(1))
         if !app.buttons["縮小"].isHittable { app.swipeDown(velocity: .fast) }
