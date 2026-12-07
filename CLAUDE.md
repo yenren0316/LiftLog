@@ -141,12 +141,13 @@
     - 其他資料（個人紀錄的數字、換算表、增減的正負號）、格線、座標軸和圖表上的文字用 textPrimary／textSecondary，不用綠黃紅表示好壞。今天的外框（本週卡的日曆）是主要文字色。
 - 共用的做法，不要另寫一套：
   - 可以點的卡片和列：`TapSurfaceStyle`（`.tapCard`／`.tapRow`／`.tapListRow`、`TapListRow`），不用列尾的「›」。
-  - 小按鈕：`.pressable`。
+  - 主要按鈕：`PrimaryButton`（實體按鈕 `.tactile`，唇邊 `Theme.accentLip`，CHANGE_19 §1），不另做大按鈕。小按鈕：`.pressable`。
   - 確認：一律置中的 `.alert`，要有明確的「取消」。不用 confirmationDialog。
   - 圖表的選取：`chartDateSelection`；單一數列的顏色和長條選取時變淡：`ChartEmphasis`。
   - 分頁列：交給系統的 `.tabBarMinimizeBehavior(.onScrollDown)`，不另外處理（CHANGE_11 §1 刪掉 `.hidesTabBarOnScroll()`）。
   - 收起鍵盤：`dismissKeyboard()`、`KeyboardDismissOnTap`。不要在鍵盤上方加「完成」。
   - 訓練次數：`TrainingCount.days`；開始訓練：`WorkoutLauncher`。
+  - 輪替的四個日型：`RotationRing.nodes`（標記 `WeekCard.rotation`，下次主項和熟悉日讀訓練狀態，CHANGE_19 §2）。重量的拖曳輸入：`WeightDial`（每格是 `RoundingSteps`，CHANGE_19 §3）。
   - 建立菜單：狀態在 `PlanMenu`，預設值、格子、建議、候選只用 `PlanDefaults`、`PlanRanking`、`SlotAdvice`，不另寫計算。
     - 候選的最近一次完成組（`lastDate`）只用 `PlanHistory.withLastDates` 填；48 小時規則只用 `Recovery.isRecent`；熟悉日只用 `Prescription.isFamiliarization`（經過 `SlotAdvice.make`）（CHANGE_18）。
   - 新紀錄：`NewRecords.find`（估算 1RM 高於這次訓練之前最好的，`PersonalRecords.best1RM`）；完成畫面和摘要頁都呼叫它。

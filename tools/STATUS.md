@@ -1,5 +1,7 @@
 # LiftLog 現況報告（STATUS）
 
+> **CHANGE_19 完成（第一版）**（在 `v1.3-ia` 之後）：參考 2026 年得獎的 App 重新設計互動——主要按鈕改成實體按鈕、「下一次」卡上方的輪替環、訓練畫面目前這組的重量轉盤、新紀錄的手繪圈、統計的主項進步大圖。收斂標準全部通過，結果在 `tools/CHANGE_19_REPORT.md`；實機確認清單在報告第 6 節。
+>
 > **CHANGE_07～18 已收斂**：CHANGE_18（主項的 48 小時規則、新動作第一次當 ME 主項是熟悉日、動作數的預設依日型（ME 2 個、DE 3 個）、DE 日的第三格是核心）的收斂標準全部通過，實機確認也全部通過。收斂時的版本打了 git tag `v1.3-ia`（`fa908f8`，CHANGE_18 的報告 commit）。結果在 `tools/CHANGE_18_REPORT.md`。
 >
 > 在這之前，CHANGE_07～17 已收斂：CHANGE_16（即時動態的「完成這組」）和 CHANGE_17（鎖定時要求解鎖的原因調查）在使用者決定接受下面的已知限制後收斂，收斂時的版本打了 git tag `v1.2-ia`（CHANGE_17 收斂的文件 commit）。這個已知限制在 `v1.3-ia` 照舊。
@@ -17,22 +19,23 @@
 > 2. ~~**每週目標沒有進備份**：每週目標和「只有有氧的訓練也算」存在 UserDefaults，匯出的 JSON 沒有這兩個設定，重裝後要重新設定。（第 11 條）~~ **CHANGE_11 §8 已處理：備份 version 7 包含所有設定。**
 > 3. **平均值涵蓋一段沒畫出來的週**：訓練頻率卡只畫 12 條（含本週），平均用本週之前的 12 個週或月，最舊的那一段算進平均但沒有畫出來。（第 2 條）
 
-- 更新時間：2026-11-03，對應 CHANGE_18 收斂（`v1.3-ia`）的 main。上一版是 CHANGE_18 完成、還沒有實機確認時。
+- 更新時間：2026-12-08，對應 CHANGE_19 完成的 main。上一版是 CHANGE_18 收斂（`v1.3-ia`）時。
+- CHANGE_19（參考得獎 App 的互動介面第一版）在 `v1.3-ia` 之後，結果在 `tools/CHANGE_19_REPORT.md`；設計提案在 https://claude.ai/artifact/6qpF1F5sVfXMxZ3RCTf5vg （只有使用者打得開）。
 - CHANGE_18（48 小時規則、熟悉日、動作數預設與 DE 日的核心）在 `v1.2-ia` 之後、`v1.3-ia` 收斂，結果在 `tools/CHANGE_18_REPORT.md`。
 - CHANGE_16（鎖定畫面不用解鎖就能完成一組）和 CHANGE_17（鎖定時仍然要求解鎖的原因調查與收斂）在 `v1.1-ia` 之後、`v1.2-ia` 收斂，結果在 `tools/CHANGE_16_REPORT.md`、`tools/CHANGE_17_REPORT.md`。
 - CHANGE_10（實機回饋修正、首頁日曆改版、鍵盤收合與點擊提示統一）、CHANGE_11（改用 iOS 26 內建行為、跨日重算、清除舊程式、真實資料驗證）、CHANGE_12（系統的計時文字；放大轉場和系統大標題照規格停下來）、CHANGE_13（首頁兩張卡和系統大標題、設定移到右上角、顏色語意、動作庫精簡）、CHANGE_14（點點日曆回到本週卡、部位色改成系統藍橘、圖表上色、訓練摘要改成推入頁面、平衡卡的空狀態）和 CHANGE_15（標題和按鈕同一列、建立菜單一個畫面、訓練畫面往下拖縮小、觸覺與新紀錄）在 `v1.0-ia` 之後，完整結果在 `tools/CHANGE_10_REPORT.md`～`tools/CHANGE_15_REPORT.md`。
 - 對象：負責 review 和規劃、看不到程式碼的人。內容根據實際程式碼、建置、測試與模擬器截圖整理。
 - 平台：iOS 26、SwiftUI＋SwiftData，App 只給自己用，用免費 Apple ID 安裝。
-- 規模：App＋共用＋小工具約 13,200 行 Swift（其中 DEBUG 的診斷紀錄約 300 行），單元測試約 5,600 行（299 個）、UI 測試約 1,500 行（46 個）。
+- 規模：App＋共用＋小工具約 13,850 行 Swift（其中 DEBUG 的診斷紀錄約 300 行），單元測試約 5,850 行（310 個）、UI 測試約 1,650 行（49 個）。
 - CHANGE_07 開始前的版本打了 git tag `before-change07`（`6f72de3`）。
-- 各次的完整驗收結果、自行決定的事項和實機確認清單在 `tools/CHANGE_07_REPORT.md`～`tools/CHANGE_18_REPORT.md`。
+- 各次的完整驗收結果、自行決定的事項和實機確認清單在 `tools/CHANGE_07_REPORT.md`～`tools/CHANGE_19_REPORT.md`。
 
 ---
 
 ## 1. 進度總覽
 
 ### 1-1. 文件來源
-- CHANGE_06～18 的原文在 `tools/changes/`（06～10 從對話紀錄還原，11～18 照錄）；CHANGE_01～05 的原文不在 repo 裡，也還原不了，重點整併在 `SPEC.md`（開頭有每份 CHANGE 的一行摘要）。專案的固定規則在根目錄的 `CLAUDE.md`。
+- CHANGE_06～19 的原文在 `tools/changes/`（06～10 從對話紀錄還原，11～18 照錄，19 是對話裡的兩句話加上依設計提案整理的範圍）；CHANGE_01～05 的原文不在 repo 裡，也還原不了，重點整併在 `SPEC.md`（開頭有每份 CHANGE 的一行摘要）。專案的固定規則在根目錄的 `CLAUDE.md`。
 - 本節依 commit 訊息的節號加上目前的 `SPEC.md` 對照判斷。
 
 ### 1-2. 各份 CHANGE 狀態
@@ -61,8 +64,15 @@
 | **CHANGE_16** | §0 存原文、§1 即時動態的「完成這組」（帶組的 id、和 App 裡打勾同一個函式、要記錄的值、打開 App 填寫、全部完成、防止重複） | **完成；收斂（`v1.2-ia`）。已知限制：鎖定時要 Face ID 通過（CHANGE_17）** | G1、G2（317 個）、S1、S2、V1–V4、歷程穩定性都通過；沒有遇到「先停下來」。模擬器上真的即時動態用 UI 測試按過（動態島展開、App 完全關掉、鎖定畫面）。驗收時修了鎖定畫面第 1 列的名稱被經過時間擠掉。見報告 |
 | CHANGE_17 | §0 存原文、標註 CHANGE_16 未收斂；§2-1 靜態檢查；§2-2 DEBUG 診斷紀錄；§2-3 實機重現與系統日誌；§3 先停下來；收斂（使用者的實測、查證、決定） | 完成；收斂（`v1.2-ia`） | 要求解鎖是 Apple 對第三方即時動態的設計（鎖定時按鈕要使用者驗證並解鎖），系統在呼叫 App 之前就要求驗證，App 改不了；使用者決定接受（Face ID 通過就直接完成）。G1、G2（321 個）、S1、S2 通過；D1 受限於 iOS 的設計（需要 Face ID 通過，不需要輸入密碼），D2「完成這組」「跳過休息」通過（「+15 秒」這次沒有紀錄），D3 通過。見報告 |
 | **CHANGE_18** | §0 存原文、§2 主項的 48 小時規則（其他格子排到最後）、§3 新動作的熟悉日、§4 動作數預設依日型和 DE 日的核心、§5 四處同步 | **完成；實機確認全部通過；CHANGE_07～18 收斂（`v1.3-ia`）** | G1、G2（345 個）、S1、S2、V1–V4、歷程穩定性、R1 都通過；沒有觸發規則 3。R1 另外用加了一次自由訓練的備份副本驗證跳過的分支。見報告 |
+| **CHANGE_19** | §0 存原文和範圍、§1 實體按鈕、§2 今天的輪替環、§3 目前這組的重量轉盤、§4 新紀錄的手繪圈、§5 主項進步的大圖 | **完成（第一版）** | G1、G2（359 個）、顏色與共用做法、V1–V5、歷程穩定性都通過；沒有觸發規則 3（§3 讓一個鍵盤的 UI 測試要調整點的位置）。見報告 |
 
 ### 1-3. 實作和文件不一樣的地方
+CHANGE_19（完整清單在 `tools/CHANGE_19_REPORT.md` 第 4 節）：
+- 設計提案裡完整的休息畫面和轉盤的甩動慣性這一版沒有做；玻璃材質用系統本來的 Liquid Glass，不另外做。
+- 「下一次」卡不再是一個大按鈕（環上的日型是按鈕）：只有「開始」「繼續」，無障礙標籤念出整張卡。
+- 轉盤一格是設定頁的進位（槓鈴 2.5 kg、其他器材 1 kg），只在重量型和輔助型；表格、打勾、鍵盤輸入照舊。
+- 大圖的 y 軸只畫格線、只框住這個主項的範圍；x 軸是完整的 12 週。
+
 CHANGE_18（完整清單在 `tools/CHANGE_18_REPORT.md` 第 4 節）：
 - 其他格子的 48 小時「排除」是排到最後、不從候選刪掉（手動還能選）；全部都在 48 小時內時就是原本的排序。
 - 被跳過的主項排在候選最後；全部都在 48 小時內時原因寫「都在 48 小時內練過，選最久沒練的」；跳過兩個以上時原因列出每一個。
@@ -158,8 +168,16 @@ CHANGE_07（完整清單在 `tools/CHANGE_07_REPORT.md` 第 2 節）：
 - 主項進步只列 90 天內有紀錄的主項，其他寫一行數量。
 - 摘要浮窗的時間固定 24 小時制。
 
-### 1-4. git log 摘要（共 143 筆，新 → 舊；不含這次的文件 commit）
+### 1-4. git log 摘要（共 151 筆，新 → 舊；不含這次的文件 commit）
 ```
+b133e2a CHANGE_19 §5: a large main-lift chart on the stats tab
+7aa4ced CHANGE_19 §4: a hand-drawn circle around a new record
+422d6d4 CHANGE_19 §3: a weight dial for the current set
+6d9a149 CHANGE_19 §2: a rotation ring on the Today card
+4782281 CHANGE_19 §1: tactile primary buttons
+6e767d4 CHANGE_19 §0: save the request and the agreed scope
+0a5dafe STATUS: CHANGE_07–18 converged, tagged v1.3-ia
+fa908f8 CHANGE_18: report, SPEC and STATUS updates, verification screenshots
 0e8d08d CHANGE_18 §5: the four places agree; demo data and R1 for the new rules
 22bc614 CHANGE_18 §4: exercise count by day type; core is the third slot on DE days
 ba24ad6 CHANGE_18 §3: a familiarization day for a new ME main
@@ -263,6 +281,7 @@ b946bc3 CHANGE_07: report, SPEC and STATUS updates, final screenshots
 
 **2-2. 今天**（`Views/Today/TodayView.swift`、`Logic/TodayCards.swift`）
 - CHANGE_13 §2：系統的大標題「今天」、右上角齒輪（設定）、兩張卡，一個畫面放得下。CHANGE_15 §1 起標題和齒輪同一列：沒有訓練時本週卡底部離分頁列 169.5 pt、有附屬列時 135.5 pt（CHANGE_14 是 117.5、83.5 pt，`TodayLayoutUITests`）。沒有第 2 層。
+- CHANGE_19 §2：「下一次」卡上方是輪替環（四個日型在環上，「下一次」強調色、練過的打勾，點其他日型預覽它的下次主項），取代本週卡的四個膠囊；卡片不再是一個大按鈕，「開始」「繼續」是實體按鈕。
 - 「下一次」卡：日型、主項一行（DE 速度「主項：臥推（速度）・建議 32.5 kg」，建議重量和建立菜單同一個 `SlotAdvice`；ME「做到 3RM」，新動作「主項：槓鈴早安式・熟悉日」（CHANGE_18 §3）；沒有候選「主項：—」；主項套用 48 小時規則，CHANGE_18 §2）、「3 個動作・跑步機 30 分鐘」（動作數依日型：ME 2、DE 3，CHANGE_18 §4）、全寬的「開始」→ 建立菜單（WorkoutLauncher）。訓練中時改成「進行中」、名稱、經過時間、「繼續」→ 訓練畫面。
 - 「本週」卡：「N 天・N 組」（訓練狀態的本週）、點點日曆（CHANGE_14 §1：每一欄一週、最右邊一欄是本週，iPhone 17 Pro 20 週；依部位上色，下肢系統藍、上肢系統橘；今天外面一圈白框；本週之後只有外框；月份標在每個月第一個週一）和圖例（「不以顏色區分」時圖例加字）、輪替四個膠囊（練過的勾勾、「下一次」外框）、超過 14 天沒練的分類提醒（warning 加圖示）。整張卡打開「訓練狀態」浮窗（`TrainingStatusSheet`：本週、上週同期、四列輪替（CHANGE_14 起只顯示資訊、不能點）；下肢和上肢前面有部位色圓點）。
 - CHANGE_13 刪掉：訓練日曆卡、近 30 天卡（組數搬到歷程的平衡卡）、分類待練清單、`ScreenHeader`。
@@ -275,6 +294,7 @@ b946bc3 CHANGE_07: report, SPEC and STATUS updates, final screenshots
 - 有進行中的訓練時：進來前先問「繼續目前訓練／建立新菜單」，按開始時才確認結束舊訓練。
 
 **2-4. 訓練中**（`Views/Workout/WorkoutView.swift`、`WorkoutEditor.swift`，CHANGE_15 §3 起是全高的 sheet，往下拖收合到附屬列）
+- CHANGE_19 §3：目前這組所在的動作卡片上方有「目前這組」：大字的重量、左右拖曳的重量轉盤（一格是設定的進位，−、＋）、次數的 −、＋、實體按鈕「完成第 N 組・50 kg × 5」（和打勾同一個函式）。完成畫面的新紀錄有手繪的圈（§4）。
 - 標題欄位（自動名稱、恢復自動名稱；return 收起鍵盤）、經過時間、休息計時、動作卡片與組。打勾和即時動態的「完成這組」是同一個函式（`WorkoutService.complete`，CHANGE_16）；最後一組打勾後不開始休息。經過時間和休息倒數（數字和進度條）是系統的計時文字，系統自己跳秒（CHANGE_12 §1）；「+15」「-15」「跳過」立刻更新。點動作名稱開唯讀說明 sheet。卡片標題旁只有這次的角色；「上一次」同角色優先，沒有時加角色小字（「40×3・ME」）；DE 速度主項「建議 55 kg（60%）」並灰字預填。最底部紅字「捨棄訓練」（置中的確認）。
 - 鍵盤上方沒有任何列（CHANGE_11 §4：-2.5／+2.5／+5、±、下一格、完成拿掉；候選列試過但融不進 iOS 26 的鍵盤）；可以記負數的動作的重量欄用有負號的鍵盤。
 - 完成後的摘要（`WorkoutSummaryView`）有選填的「今天體重」，輸入時捲到中間；不能往下拖關閉（CHANGE_15 §3）。有新紀錄時最上方是「新紀錄」區塊（動作、新的估算 1RM、之前最好的，獎盃彈一次）（CHANGE_15 §4）。觸覺：打勾輕的 impact、完成 success、休息結束 success，都是 `.sensoryFeedback`。全 App 的鍵盤：點空白處（訓練畫面的組與組之間、說明列、動作標題也算）、往下捲、按主要按鈕都會收起。
@@ -282,6 +302,7 @@ b946bc3 CHANGE_07: report, SPEC and STATUS updates, final screenshots
 **2-5. 歷程**（`Views/History/HistoryView.swift`、`HistoryStatsView.swift`）
 - 大字的標題「歷程」和右上的 ⋯（「補登訓練」）同一列（CHANGE_15 §1），下面是分段「紀錄｜統計」。
 - 紀錄：依月份分組「2026 年 10 月・19 次」，每列日、星期、名稱、時長與動作數 → 推入訓練摘要頁（CHANGE_14 §4）。
+- CHANGE_19 §5：主項進步卡最上面是選定主項的大圖（主項的選擇、大字的估算 1RM、近 12 週的折線和填滿、點圖看那一週）。
 - 統計：主項進步、體重、有氧、訓練頻率（週｜月的長條圖，以天為單位、依部位色疊色；虛線平均只算過完的週或月；「週」有一條實線是每週目標；標題列「本週 2/3・近 12 週平均 M 次」）、平衡（推拉比、單邊、爆發，CHANGE_13 起加上近 30 天 9 個分類的中性長條，不能點；「拉偏少」「0 沒練」是 warning；CHANGE_14 §5 起完全沒有紀錄時只寫「還沒有紀錄」）五張卡。CHANGE_14 §3 起單一數列的圖表（主項進步、體重、有氧）用強調色，有氧選取時其他長條變淡；訓練頻率用部位色；數字是中性色。所有圖表同一套選取（CHANGE_11 §5）：點一下浮出數字、2 秒後消失；按住 0.2 秒後拖曳跟著手指、放開 2 秒後消失；上下滑交給捲動。
 
 **2-6. 訓練摘要頁**（`WorkoutSummaryPage.swift`，CHANGE_14 §4 起是推入的頁面，不是 sheet）
@@ -348,7 +369,7 @@ LiftLogApp → RootView（TabView，固定深色）
 LiftLog/                     App target
   LiftLogApp.swift           進入點                                              18
   Models/   Models.swift、Enums.swift                                         381
-  Logic/    33 檔（CHANGE_18 加了 Recovery：48 小時規則）：建立菜單（PlanBuilder、一個畫面的狀態 PlanMenu）、角色、訓練操作、新紀錄（NewRecords）、統計快取與重算時機、App 的「現在」、資料遷移、體重、時間編輯、部位與訓練頻率、訓練次數與每週目標、訓練狀態、今天的兩張卡和點點日曆（TodayCards）、平衡卡的內容等  3,945
+  Logic/    34 檔（CHANGE_18 加了 Recovery：48 小時規則；CHANGE_19 加了 WeightDial：重量轉盤）：建立菜單（PlanBuilder、一個畫面的狀態 PlanMenu）、角色、訓練操作、新紀錄（NewRecords）、統計快取與重算時機、App 的「現在」、資料遷移、體重、時間編輯、部位與訓練頻率、訓練次數與每週目標、訓練狀態、今天的兩張卡和點點日曆（TodayCards）、平衡卡的內容等  4,035
   Data/     Backup.swift（備份、seed 匯入、動作庫補充、說明匯入）、SettingsSnapshot.swift（備份裡的設定）、seed.json、ExerciseGuides.json  564＋JSON
   Theme/    Components.swift（共用元件、Metrics、按鈕和按壓樣式）、KeyboardDismiss.swift（收起鍵盤）、
             ChartSelection.swift（圖表的選取手勢和顏色 ChartEmphasis）、RegionStyle.swift（部位顏色、斜紋、圖例、部位的字、標籤）  565
@@ -357,10 +378,10 @@ LiftLog/                     App target
             Detail 627、Settings 510、Log 100、Debug 579（只在 DEBUG，含真實資料驗證）
 Shared/     App 和小工具共用：主題（含共用的部位色 BodyPart）、日型、部位、快照、深層連結、待處理連結、RelativeDay、即時動態（CHANGE_16 的狀態 Phase）、intent  1,027
 LiftLogWidgets/  小工具 target：小工具、即時動態、控制項                           156
-LiftLogTests/    45 檔，Swift Testing                                         5,620
-LiftLogUITests/  18 檔＋共用，XCUITest（CHANGE_10）                             1,503
+LiftLogTests/    48 檔，Swift Testing                                         5,853
+LiftLogUITests/  21 檔＋共用，XCUITest（CHANGE_10）                             1,658
 tools/      parse_log.py、migration_review.py、pixel_compare.swift、unused_scan.py（沒有引用的程式）、verify_real_data.py（真實資料驗算）、
-            icon 產生器、截圖（screens/final、change08～change18）；fixtures/（真實備份和驗證輸出，在 .gitignore，不 commit）
+            icon 產生器、截圖（screens/final、change08～change19）；fixtures/（真實備份和驗證輸出，在 .gitignore，不 commit）
 ```
 
 ### 4-2. 資料模型（SwiftData，`LiftLog4.store`，沒有改結構以外的東西）
@@ -402,7 +423,8 @@ tools/      parse_log.py、migration_review.py、pixel_compare.swift、unused_sc
 - Debug（含測試）、Release（模擬器）、Release（iphoneos，不簽署）的 clean build：**0 個 warning、0 個 error**。
 
 ### 5-2. 測試
-- **345 個全部通過，0 失敗**：單元測試 299（45 檔）、UI 測試 46（18 檔＋共用），iPhone 17 Pro 模擬器（Xcode 27.2），`-parallel-testing-enabled NO`。
+- **359 個全部通過，0 失敗**：單元測試 310（48 檔）、UI 測試 49（21 檔＋共用），iPhone 17 Pro 模擬器（Xcode 27.2），`-parallel-testing-enabled NO`。
+- CHANGE_19 新增：ThemeTests 1（唇邊 token 每個主題都有、比強調色暗）、RotationRingTests 3（環的標記和預覽和訓練狀態、建立菜單一致；熟悉日結束；弧和位置）、WeightDialTests 5（拖曳換成格數、對齊和範圍、刻度、次數、用轉盤完成和打勾記下的一樣）、HandDrawnCircleTests 2；UI 測試 RotationRingUITests、CurrentSetPanelUITests、MainLiftChartUITests 各 1。ThemeTests 的 token 數 12 → 13；KeyboardUITests.testWorkoutBlankAreasDismiss 調整點的位置（表格上面多了目前這組）。
 - CHANGE_18 新增：RecoveryTests 12（47／49／剛好 48 小時、日曆日和實際時間、今天／昨天／N 小時前；跳過輪到的主項、連續跳過兩個、全部都在 48 小時內選最久的；速度版和一般版、不同日型、不同角色、自由選動作都算；跳過後從實際用的往下接；其他格子排到最後、全部都在 48 小時內時不變；最近一次完成組的時間只有一個來源；快照在滿 48 小時的時間重算）、FamiliarizationTests 5（熟悉日的處方和「下一次」卡、任何角色的完成組恢復正常、早安式、只有 ME 主項、訓練畫面在完成之前都是熟悉日）、PlanSyncTests 4（四個日型：「下一次」卡、建立菜單、訓練狀態、訓練畫面的主項、處方、動作數一致）、PlanMenuTests 1（動作數跟著日型、手動改過就保留）；UI 測試 PlanRulesUITests 2（V1～V4）。PlanTests、PlanMenuTests、TodayCardsTests、WidgetSnapshotTests 跟著改（動作數依日型、DE 上肢第三格核心、沒有紀錄的 ME 主項是熟悉日；清單在 CHANGE_18 報告第 3 節）。
 - CHANGE_17 新增：IntentDiagnosticsTests 4（只在 DEBUG：寫入後讀回、新的在前、拿不到的值是 nil、時間含毫秒和時區；只列最近 50 筆；檔案保護等級 none；清除後可以繼續寫）。CHANGE_16 的 UI 測試在模擬器上按真的即時動態，模擬器沒有密碼，測不到實機鎖定時要求驗證的情況（Apple 對第三方即時動態的設計，見 CHANGE_17 報告）。
 - CHANGE_16 新增：CompleteSetIntentTests 13（下一組依順序、跨動作；已填優先、沒填用預填、和 App 裡打勾的結果相同；顯示的值跟著輸入；沒有可以記錄的值不能完成；完成後開始休息、即時動態切到休息；關掉自動休息；最後一組顯示全部完成、不開始休息（App 裡打勾也一樣）；沒有任何組；防止重複（已完成、不在了）；intent 帶 id、不用解鎖；五種組的值的格式；每種組按完記錄的就是顯示的值）；UI 測試 LiveActivityUITests 3（模擬器上真的即時動態：動態島展開、App 完全關掉、鎖定畫面，按下後切到休息、打開 App 已同步）。WorkoutServiceTests 改用帶 id 的完成，格式測試搬到新檔（刪 1）。
@@ -418,6 +440,12 @@ tools/      parse_log.py、migration_review.py、pixel_compare.swift、unused_sc
 - 畫面用 DEBUG 啟動參數配合 `simctl io screenshot` 驗證（`tools/screens/final/`、`change08/`、`change09/`、`change10/`），需要手勢的畫面用 UI 測試的截圖；歷程捲到底部的穩定性用 `tools/pixel_compare.swift` 比對連拍的像素。
 
 ### 5-3. 上一版的問題現在的狀態
+**改進（CHANGE_19）**
+- 介面樸素、按鈕平板 → 實體按鈕（唇邊、按下下沉、輕震）。
+- 輪替只是四個小膠囊 → 「下一次」卡上的輪替環，可以預覽其他日型的下次主項。
+- 訓練中填重量要打開鍵盤 → 目前這組可以用轉盤撥、按 ＋−，一鍵「完成第 N 組」。
+- 新紀錄只有獎盃 → 大字的數字和手繪的圈；主項進步只有迷你折線 → 加上大圖。
+
 **已修（CHANGE_18）**
 - DE 上肢輪到臥推（速度），但臥推昨天才在別的訓練做過 → 48 小時規則，改建議借力推舉並寫出原因；其他格子也避開 48 小時內練過的。
 - 第一次當 ME 主項的新動作也寫「做到 3RM」→ 熟悉日。
@@ -509,6 +537,7 @@ tools/      parse_log.py、migration_review.py、pixel_compare.swift、unused_sc
 - 過大的檔案：`Backup.swift` 493、`PlanBuilder.swift` 440、`WorkoutEditor.swift` 435 行。
 
 ### 5-4. 要在實機確認的事
+- `tools/CHANGE_19_REPORT.md` 第 6 節：實體按鈕的手感和震動、輪替環好不好讀和點、重量轉盤的手感（一格的距離、震動、要不要慣性）、新紀錄的圈、主項進步的大圖、整體是不是要的樣子。
 - `tools/CHANGE_18_REPORT.md` 第 6 節：用真實資料時四個日型的下次主項和熟悉日合不合理；48 小時規則（主項和其他格子、原因的文字）；滿 48 小時後「下一次」卡換主項；熟悉日的處方和下一輪恢復；動作數預設和換日型。**全部通過（CHANGE_18 實機確認，`v1.3-ia`）。**
 - `tools/CHANGE_17_REPORT.md` 第 8 節：**全部確認（CHANGE_17 收斂）**：時鐘（第一方）鎖定時不用解鎖；看著手機按「完成這組」Face ID 在背景通過、那一組直接完成；診斷紀錄有那一次的開始和成功。之後 iOS 更新時照 §2-3 重測。
 - `tools/CHANGE_16_REPORT.md` 第 6 節：**第 1 項受限於 Apple 對第三方即時動態的設計：需要 Face ID 通過（CHANGE_17）**；有密碼的手機鎖定時按「完成這組」不用解鎖就生效、按完切到休息、打開 App 後同步、App 從切換器滑掉之後按鈕還能不能用、顯示、重複按。
@@ -525,6 +554,7 @@ tools/      parse_log.py、migration_review.py、pixel_compare.swift、unused_sc
 ---
 
 ## 6. 畫面截圖
+- `tools/screens/change19/`：CHANGE_19 的驗收截圖（V1 實體按鈕、V2 輪替環和預覽、有訓練時的今天、V3 目前這組的轉盤、V4 新紀錄的手繪圈、V5 主項進步的大圖、訓練狀態、歷程穩定性連拍、空資料）。索引在 CHANGE_19 報告第 7 節。都是乾淨安裝＋示範資料，沒有真實資料。
 - `tools/screens/change18/`：CHANGE_18 的驗收截圖（V1 主項被 48 小時規則跳過的原因、V2 熟悉日的「下一次」卡和建立菜單、V3 DE 日 3 個動作和第三格核心、V4 訓練畫面熟悉日的說明列、訓練狀態、歷程穩定性連拍、空資料）。索引在 CHANGE_18 報告第 7 節。都是乾淨安裝＋示範資料，沒有真實資料。
 - `tools/screens/change16/`：CHANGE_16 的驗收截圖（V1 鎖定畫面的預覽和模擬器上真的鎖定畫面、V2 動態島的預覽和真的動態島、V3／V4 沒有可以記錄的值和全部完成、打開 App 後同步的訓練畫面、歷程穩定性連拍、空資料）。索引在 CHANGE_16 報告第 7 節。都是乾淨安裝＋示範資料，沒有真實資料。
 - `tools/screens/change15/`：CHANGE_15 的驗收截圖（V1 四個第 1 層的標題列、V2 首頁兩種狀態、V3 建立菜單四個日型、V4 候選的 Menu、V5 補登用的建立菜單、V6 訓練畫面往下拖到一半（錄影的格）、V7 完成畫面的新紀錄和摘要頁的獎盃、歷程穩定性連拍、空資料）。索引在 CHANGE_15 報告第 8 節。都是乾淨安裝＋示範資料，沒有真實資料。
