@@ -138,39 +138,30 @@ private struct PlanMenuContent: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if let timeCard { timeCard }
-                VStack(alignment: .leading, spacing: 14) {
-                    dayTypeRow
-                    HStack(spacing: 12) {
-                        Picker("動作數", selection: Binding(get: { menu.answers.count },
-                                                          set: { count in withAnimation(.tap) { menu.setCount(count) } })) {
-                            ForEach(PlanAnswers.countOptions, id: \.self) { Text("\($0) 個").tag($0) }
-                        }
-                        .pickerStyle(.segmented)
-                        .frame(width: 150)
-                        .accessibilityIdentifier("planCount")
-                        Toggle("跑步機 \(Prescription.cardioMinutes) 分鐘",
-                               isOn: Binding(get: { menu.answers.cardio }, set: { on in withAnimation(.tap) { menu.setCardio(on) } }))
-                            .font(.subheadline.weight(.semibold))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                            .accessibilityIdentifier("planCardio")
-                    }
+                dayTypeKeys
+                HStack(spacing: 10) {
+                    countKeys
+                    Toggle("跑步機 \(Prescription.cardioMinutes) 分",
+                           isOn: Binding(get: { menu.answers.cardio }, set: { on in withAnimation(.tap) { menu.setCardio(on) } }))
+                        .font(.subheadline.weight(.bold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .tint(Theme.accent)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 52)
+                        .background(Theme.card, in: .rect(cornerRadius: 16, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.separator))
+                        .accessibilityIdentifier("planCardio")
                 }
-                .card(padding: 16)
 
-                VStack(spacing: 0) {
+                // 每一格各自一張卡片（CHANGE_20 §2）
+                VStack(spacing: 10) {
                     ForEach(Array(states.enumerated()), id: \.element.slot) { index, state in
-                        if index > 0 { Divider().overlay(Theme.separator) }
                         SlotRow(state: state, logs: state.selected.map { menu.history.logs(for: $0.id) } ?? [], index: index) { id in
                             withAnimation(.tap) { menu.pick(id, for: state.slot) }
                         }
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 4)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.card, in: .rect(cornerRadius: Theme.cardRadius))
-                .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius).stroke(Theme.separator.opacity(0.6)))
 
                 Button("不照建議，自由選動作", action: onFree)
                     .font(.subheadline.weight(.semibold))
@@ -194,32 +185,65 @@ private struct PlanMenuContent: View {
         .sensoryFeedback(.selection, trigger: menu.picks)
     }
 
-    /// 大字的日型，旁邊的 Menu 換成其他三個日型（換了全部格子重新計算）
-    private var dayTypeRow: some View {
-        HStack(alignment: .center) {
-            Text(menu.answers.dayType.title)
-                .font(.largeTitle.bold())
-                .accessibilityIdentifier("planDayType")
-            Spacer()
-            Menu {
-                ForEach(DayType.allCases.filter { $0 != menu.answers.dayType }) { dayType in
-                    Button(dayType.title) { withAnimation(.tap) { menu.setDayType(dayType) } }
+    /// 日型（CHANGE_20 §2）：四個日型並排的按鈕，選到的是強調色的實體按鈕，「下一次」的日型下面有小字「下一次」。
+    /// 換了全部格子重新計算（CHANGE_15 §2 是大字的日型和「換日型」的 Menu）
+    private var dayTypeKeys: some View {
+        let next = PlanDefaults.dayType(menu.history)
+        return HStack(spacing: 8) {
+            ForEach(DayType.allCases) { dayType in
+                let selected = dayType == menu.answers.dayType
+                let words = dayType.title.split(separator: " ").map(String.init)
+                Button { withAnimation(.tap) { menu.setDayType(dayType) } } label: {
+                    VStack(spacing: 1) {
+                        Text(words.first ?? "").font(.caption.weight(.heavy)).fontDesign(.rounded)
+                        Text(words.last ?? "").font(.headline)
+                        Text("下一次").font(.caption2).opacity(dayType == next ? 0.85 : 0)
+                    }
+                    .foregroundStyle(selected ? Theme.onAccent : Theme.textPrimary)
+                    .frame(maxWidth: .infinity, minHeight: 64)
+                    .background(selected ? Theme.accent : Theme.card, in: .rect(cornerRadius: Metrics.buttonRadius, style: .continuous))
+                    .overlay {
+                        if !selected {
+                            RoundedRectangle(cornerRadius: Metrics.buttonRadius, style: .continuous).stroke(Theme.separator)
+                        }
+                    }
                 }
-            } label: {
-                Label("換日型", systemImage: "chevron.up.chevron.down")
-                    .font(.subheadline.weight(.semibold))
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: Metrics.capsuleHeight)
-                    .background(Theme.field, in: .capsule)
-                    .contentShape(.capsule)
+                .buttonStyle(.tactile(prominent: selected))
+                .accessibilityLabel(dayType.title)
+                .accessibilityValue(dayType == next ? "下一次" : "")
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .accessibilityIdentifier("dayType-\(dayType.rawValue)")
             }
-            .accessibilityIdentifier("dayTypeMenu")
         }
+    }
+
+    /// 動作數（CHANGE_20 §2）：三個立體的按鍵，選到的浮起來（主要文字色的底、下面一條陰影）
+    private var countKeys: some View {
+        HStack(spacing: 4) {
+            ForEach(PlanAnswers.countOptions, id: \.self) { count in
+                let selected = count == menu.answers.count
+                Button { withAnimation(.tap) { menu.setCount(count) } } label: {
+                    Text("\(count) 個")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(selected ? Theme.background : Theme.textPrimary)
+                        .frame(width: 52, height: 40)
+                        .background(selected ? Theme.textPrimary : Color.clear, in: .rect(cornerRadius: 12, style: .continuous))
+                        .shadow(color: selected ? Theme.textSecondary : .clear, radius: 0, y: 3)
+                }
+                .buttonStyle(.pressable)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .accessibilityIdentifier("planCount-\(count)")
+            }
+        }
+        .padding(4)
+        .padding(.bottom, 2)
+        .background(Theme.card, in: .rect(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.separator))
     }
 }
 
-/// 一格一列：角色、選定的動作、小字的原因、處方（和安全提示）。點一下用系統的 Menu 列出前 5 個候選，
-/// 第一個是建議，每個候選下面一行小字（建議的原因、或幾天前）；有氧固定是跑步機，不能換
+/// 一格一張卡片（CHANGE_20 §2）：角色、選定的動作（主項大字）、小字的原因、處方（和安全提示），右邊是「換」的圖示。
+/// 點整張卡用系統的 Menu 列出前 5 個候選，第一個是建議，每個候選下面一行小字（建議的原因、或幾天前）；有氧固定是跑步機，不能換
 private struct SlotRow: View {
     var state: PlanRanking.SlotState
     /// 選定動作的歷次紀錄（建議重量用）
@@ -246,26 +270,29 @@ private struct SlotRow: View {
                 label(showsChevron: true)
             }
             .menuStyle(.button)
-            .buttonStyle(.tapRow)
-            .tapRowOutset()
+            .buttonStyle(.tapCard)
             .accessibilityIdentifier("planSlot-\(index)")
         } else {
             label(showsChevron: false)
-                .tapRowOutset()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Theme.card, in: .rect(cornerRadius: Theme.cardRadius))
+                .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius).stroke(Theme.separator.opacity(0.6)))
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("planSlot-\(index)")
         }
     }
 
+    private var isMain: Bool { state.slot == .maxEffort || state.slot == .dynamicEffort }
+
     private func label(showsChevron: Bool) -> some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(state.slot.title)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.footnote.weight(.bold))
                     .foregroundStyle(Theme.textSecondary)
                 if let selected = state.selected {
                     Text(selected.name)
-                        .font(.title3.weight(.semibold))
+                        .font(isMain ? .title2.weight(.heavy) : .title3.weight(.bold))
                         .foregroundStyle(Theme.textPrimary)
                     reason(selected)
                     let advice = SlotAdvice.make(role: state.slot.role, exercise: selected, logs: logs, unit: unit)
@@ -286,13 +313,16 @@ private struct SlotRow: View {
             .multilineTextAlignment(.leading)
             Spacer(minLength: 0)
             if showsChevron {
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Theme.textSecondary)
+                // 「換」的圖示；整張卡都能點（CHANGE_20 §2）
+                Image(systemName: "arrow.triangle.2.circlepath")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .frame(width: 44, height: 44)
+                    .background(Theme.field, in: .rect(cornerRadius: 14, style: .continuous))
+                    .accessibilityHidden(true)
             }
         }
-        .padding(.vertical, 12)
-        .tapRowInset()
+        .padding(16)
     }
 
     /// 選的是建議（第一個）：「建議」和原因（強調色）；換過的：幾天前（中性色）

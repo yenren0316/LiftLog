@@ -61,24 +61,24 @@ final class PlanSheetUITests: XCTestCase {
         XCTAssertTrue(app.buttons["planStart"].firstMatch.waitForNonExistence(timeout: 5), "左上角的關閉")
     }
 
+    /// CHANGE_20 §2 起日型是四個並排的按鈕（以前是大字的日型和「換日型」的 Menu）
     func testDayTypeMenuSwitchesAndRecomputes() async throws {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchWithoutActiveWorkout(["-demoData", "YES", "-openURL", "liftlog://new"])
-        let dayType = app.staticTexts["planDayType"].firstMatch
-        XCTAssertTrue(dayType.waitForExistence(timeout: 15))
-        try await Task.sleep(for: .seconds(1))
         let ids = ["ME 下肢": "meLower", "ME 上肢": "meUpper", "DE 下肢": "deLower", "DE 上肢": "deUpper"]
-        let start = dayType.label
-        attachScreenshot("V3_plan_\(ids[start] ?? start)")
+        let keys = ids.mapValues { app.buttons["dayType-\($0)"] }
+        XCTAssertTrue(keys["ME 下肢"]!.waitForExistence(timeout: 15))
+        try await Task.sleep(for: .seconds(1))
+        XCTAssertEqual(keys.values.filter(\.isSelected).count, 1, "四個日型裡只有一個是選到的")
+        let start = keys.first { $0.value.isSelected }!.key
+        XCTAssertEqual(keys[start]!.value as? String, "下一次", "打開時是「下一次」的日型")
+        attachScreenshot("V3_plan_\(ids[start]!)")
         for title in ["ME 下肢", "ME 上肢", "DE 下肢", "DE 上肢"] where title != start {
-            app.buttons["dayTypeMenu"].firstMatch.tap()
-            let item = app.collectionViews.buttons[title]
-            XCTAssertTrue(item.waitForExistence(timeout: 5), "日型的 Menu 有 \(title)")
-            XCTAssertEqual(app.collectionViews.cells.count, 3, "列出其他三個日型")
-            item.tap()
+            keys[title]!.tap()
             try await Task.sleep(for: .seconds(1))
-            XCTAssertEqual(dayType.label, title)
+            XCTAssertTrue(keys[title]!.isSelected, "換成 \(title)")
+            XCTAssertFalse(keys[start]!.isSelected)
             // 全部格子重新計算：主項格是這個日型的主項（ME 或 DE）
             let main = slotLabel(app, 0)
             XCTAssertTrue(main.hasPrefix(title.hasPrefix("ME") ? "ME 主項" : "DE 主項"), main)

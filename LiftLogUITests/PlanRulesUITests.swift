@@ -25,13 +25,13 @@ final class PlanRulesUITests: XCTestCase {
         XCTAssertTrue(slot0.waitForExistence(timeout: 5))
         try await Task.sleep(for: .seconds(1))
         XCTAssertTrue(slot0.label.contains("前蹲舉") && slot0.label.contains("熟悉日：逐步加到順手的 5 下，不衝極限"), slot0.label)
-        XCTAssertTrue(app.segmentedControls["planCount"].buttons["2 個"].isSelected, "ME 日預設 2 個動作")
+        XCTAssertTrue(app.buttons["planCount-2"].isSelected, "ME 日預設 2 個動作")
         XCTAssertFalse(app.descendants(matching: .any)["planSlot-2"].firstMatch.exists, "2 個動作：沒有第三格")
         attachScreenshot("V2_plan_familiarization")
 
         // V1、V3：換成 DE 上肢
         try await switchDayType(app, to: "DE 上肢")
-        XCTAssertTrue(app.segmentedControls["planCount"].buttons["3 個"].isSelected, "DE 日預設 3 個動作")
+        XCTAssertTrue(app.buttons["planCount-3"].isSelected, "DE 日預設 3 個動作")
         let main = slotLabel(app, 0)
         XCTAssertTrue(main.hasPrefix("DE 主項") && main.contains("借力推舉"), main)
         XCTAssertTrue(main.contains("臥推（速度）昨天練過，換下一個"), main)
@@ -42,14 +42,14 @@ final class PlanRulesUITests: XCTestCase {
 
         // V3：DE 下肢也是 3 個、第三格核心
         try await switchDayType(app, to: "DE 下肢")
-        XCTAssertTrue(app.segmentedControls["planCount"].buttons["3 個"].isSelected)
+        XCTAssertTrue(app.buttons["planCount-3"].isSelected)
         XCTAssertTrue(slotLabel(app, 2).hasPrefix("核心"), slotLabel(app, 2))
         attachScreenshot("V3_plan_de_lower_core")
 
         // ME 上肢：2 個；改成 3 個時第三格是補強
         try await switchDayType(app, to: "ME 上肢")
-        XCTAssertTrue(app.segmentedControls["planCount"].buttons["2 個"].isSelected)
-        app.segmentedControls["planCount"].buttons["3 個"].tap()
+        XCTAssertTrue(app.buttons["planCount-2"].isSelected)
+        app.buttons["planCount-3"].tap()
         try await Task.sleep(for: .seconds(1))
         XCTAssertTrue(slotLabel(app, 2).hasPrefix("補強"), slotLabel(app, 2))
         attachScreenshot("V3_plan_me_upper_accessory")
@@ -82,13 +82,14 @@ final class PlanRulesUITests: XCTestCase {
         try await Task.sleep(for: .seconds(3))
     }
 
+    /// CHANGE_20 §2 起日型是四個並排的按鈕
     private func switchDayType(_ app: XCUIApplication, to title: String) async throws {
-        app.buttons["dayTypeMenu"].firstMatch.tap()
-        let item = app.collectionViews.buttons[title]
-        XCTAssertTrue(item.waitForExistence(timeout: 5), "日型的 Menu 有 \(title)")
-        item.tap()
+        let ids = ["ME 下肢": "meLower", "ME 上肢": "meUpper", "DE 下肢": "deLower", "DE 上肢": "deUpper"]
+        let key = app.buttons["dayType-\(ids[title]!)"]
+        XCTAssertTrue(key.waitForExistence(timeout: 5), "有 \(title) 的按鈕")
+        key.tap()
         try await Task.sleep(for: .seconds(1))
-        XCTAssertEqual(app.staticTexts["planDayType"].firstMatch.label, title)
+        XCTAssertTrue(key.isSelected, "換成 \(title)")
     }
 
     private func slotLabel(_ app: XCUIApplication, _ index: Int) -> String {
