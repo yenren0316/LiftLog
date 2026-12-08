@@ -144,6 +144,8 @@
   - 主要按鈕：`PrimaryButton`（實體按鈕 `.tactile`，唇邊 `Theme.accentLip`，CHANGE_19 §1），不另做大按鈕。小按鈕：`.pressable`。
   - 確認：一律置中的 `.alert`，要有明確的「取消」。不用 confirmationDialog。
   - 圖表的選取：`chartDateSelection`；單一數列的顏色和長條選取時變淡：`ChartEmphasis`。
+  - 捲動內容裡的拖曳不用 SwiftUI 的 `DragGesture`（手指從它上面開始時整頁捲不動）：按住再拖用 `PressThenDragGesture`，左右拖用 `HorizontalDragGesture`（CHANGE_10 §0-1、CHANGE_20 §3）。
+  - 休息畫面：`RestScreen`，只在訓練畫面打勾而且開始休息時打開（CHANGE_20 §4）。
   - 分頁列：交給系統的 `.tabBarMinimizeBehavior(.onScrollDown)`，不另外處理（CHANGE_11 §1 刪掉 `.hidesTabBarOnScroll()`）。
   - 收起鍵盤：`dismissKeyboard()`、`KeyboardDismissOnTap`。不要在鍵盤上方加「完成」。
   - 訓練次數：`TrainingCount.days`；開始訓練：`WorkoutLauncher`。
