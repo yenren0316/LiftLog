@@ -47,6 +47,10 @@ final class CurrentSetPanelUITests: XCTestCase {
         XCTAssertTrue(complete.label.hasPrefix("完成第 1 組"), complete.label)
         complete.tap()
         allowNotificationsIfAsked()
+        // CHANGE_20 §4：完成之後換成休息畫面，「看訓練內容」回到訓練畫面
+        let back = app.buttons["restBack"]
+        XCTAssertTrue(back.waitForExistence(timeout: 5), "完成一組之後是休息畫面")
+        back.tap()
         XCTAssertTrue(dot(app, "第 2 組", "目前這組").waitForExistence(timeout: 3), "目前這組換成第 2 組")
         XCTAssertTrue(dot(app, "第 1 組", "已完成").exists, "第 1 組的圓點是已完成")
         try await Task.sleep(for: .seconds(0.6))

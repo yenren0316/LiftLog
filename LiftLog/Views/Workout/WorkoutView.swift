@@ -12,11 +12,19 @@ struct WorkoutView: View {
 
     @State private var confirmingDiscard = false
     @State private var askingIncomplete = false
+    /// 在訓練畫面完成一組、開始休息時打開的休息畫面（CHANGE_20 §4）。從即時動態完成、重開 App 時正在休息都不打開
+    @State private var showingRest = false
+
+    private var resting: Bool { showingRest && restTimer.isRunning }
 
     var body: some View {
         NavigationStack {
             WorkoutEditor(session: session, openAddOnAppear: coordinator.openAddOnExpand,
-                          onAutoOpenedAdd: { coordinator.openAddOnExpand = false }) {
+                          onAutoOpenedAdd: { coordinator.openAddOnExpand = false },
+                          onCompleted: {
+                              // 打勾之後開始了休息（設定頁沒關掉自動休息、還有下一組）才換成休息畫面
+                              if restTimer.isRunning, session.currentSet != nil { showingRest = true }
+                          }) {
                 header
             } footer: {
                 // 最後一個動作下面的紅字按鈕（CHANGE_10 §0-3，取代右上角的 ••• 選單）
@@ -25,8 +33,21 @@ struct WorkoutView: View {
                     .foregroundStyle(Theme.danger)
                     .frame(maxWidth: .infinity, minHeight: 48)
             }
-            .safeAreaInset(edge: .top) { RestTimerBar() }
+            .safeAreaInset(edge: .top) {
+                if !resting { RestTimerBar() }
+            }
+            // 休息畫面蓋在訓練內容上面（上面的按鈕照舊）；「看訓練內容」、跳過、倒數結束時收起
+            .overlay {
+                if resting {
+                    RestScreen(session: session) { showingRest = false }
+                        .transition(.opacity)
+                }
+            }
+            .onChange(of: restTimer.isRunning) { _, running in
+                if !running { showingRest = false }
+            }
             .animation(.snappy, value: restTimer.isRunning)
+            .animation(.snappy, value: resting)
             .sensoryFeedback(.success, trigger: restTimer.finishedCount)
             #if DEBUG
             // 開發用：啟動參數 -demoRest 90 開始休息倒數

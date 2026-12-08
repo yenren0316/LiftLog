@@ -33,6 +33,8 @@ struct WorkoutEditor<Header: View, Footer: View>: View {
     /// 一出現就打開「新增動作」（自由選動作）；打開後呼叫 onAutoOpenedAdd
     var openAddOnAppear = false
     var onAutoOpenedAdd: () -> Void = {}
+    /// 在這個畫面打勾完成一組之後（表格的 ✓ 和「完成第 N 組」）。訓練畫面用來換成休息畫面（CHANGE_20 §4）
+    var onCompleted: () -> Void = {}
     @ViewBuilder var header: Header
     @ViewBuilder var footer: Footer
 
@@ -343,6 +345,7 @@ struct WorkoutEditor<Header: View, Footer: View>: View {
         guard WorkoutService.shared.complete(set) else { return false }
         clearDrafts(set)
         if focus?.set == set.id { focus = nil }
+        onCompleted()
         return true
     }
 
