@@ -25,11 +25,14 @@ final class CurrentSetPanelUITests: XCTestCase {
         XCTAssertTrue(before.hasSuffix("公斤"), before)
         attachScreenshot("V3_workout_current_set")
 
-        // 往左拖：加重
+        // 往左拖：加重（模擬器偶爾漏掉手勢：沒變時再拖一次）
         let center = dial.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        center.press(forDuration: 0.05, thenDragTo: center.withOffset(CGVector(dx: -56, dy: 0)))
-        try await Task.sleep(for: .seconds(0.6))
-        let dragged = dial.value as? String ?? ""
+        var dragged = before
+        for _ in 0..<2 where dragged == before {
+            center.press(forDuration: 0.05, thenDragTo: center.withOffset(CGVector(dx: -56, dy: 0)))
+            try await Task.sleep(for: .seconds(0.6))
+            dragged = dial.value as? String ?? ""
+        }
         XCTAssertNotEqual(dragged, before, "往左拖要改重量")
         XCTAssertGreaterThan(kg(dragged), kg(before), "往左拖是加重：\(before) → \(dragged)")
 

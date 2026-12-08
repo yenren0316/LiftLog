@@ -227,8 +227,14 @@ private struct PlanMenuContent: View {
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(selected ? Theme.background : Theme.textPrimary)
                         .frame(width: 52, height: 40)
-                        .background(selected ? Theme.textPrimary : Color.clear, in: .rect(cornerRadius: 12, style: .continuous))
-                        .shadow(color: selected ? Theme.textSecondary : .clear, radius: 0, y: 3)
+                        // 陰影只在底上（加在整個按鈕上時字也有一道灰色的影子）
+                        .background {
+                            if selected {
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .fill(Theme.textPrimary)
+                                    .shadow(color: Theme.textSecondary, radius: 0, y: 3)
+                            }
+                        }
                 }
                 .buttonStyle(.pressable)
                 .accessibilityAddTraits(selected ? .isSelected : [])
@@ -284,34 +290,38 @@ private struct SlotRow: View {
 
     private var isMain: Bool { state.slot == .maxEffort || state.slot == .dynamicEffort }
 
+    /// 「換」的圖示在右上角（只有角色和名稱那兩行讓開它），原因、處方和安全提示用整張卡的寬度
     private func label(showsChevron: Bool) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(state.slot.title)
-                    .font(.footnote.weight(.bold))
+        let reserve: CGFloat = showsChevron ? 56 : 0
+        return VStack(alignment: .leading, spacing: 4) {
+            Text(state.slot.title)
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(Theme.textSecondary)
+                .padding(.trailing, reserve)
+            if let selected = state.selected {
+                Text(selected.name)
+                    .font(isMain ? .title2.weight(.heavy) : .title3.weight(.bold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .padding(.trailing, reserve)
+                reason(selected)
+                let advice = SlotAdvice.make(role: state.slot.role, exercise: selected, logs: logs, unit: unit)
+                Text(advice.line)
+                    .font(.subheadline)
                     .foregroundStyle(Theme.textSecondary)
-                if let selected = state.selected {
-                    Text(selected.name)
-                        .font(isMain ? .title2.weight(.heavy) : .title3.weight(.bold))
-                        .foregroundStyle(Theme.textPrimary)
-                    reason(selected)
-                    let advice = SlotAdvice.make(role: state.slot.role, exercise: selected, logs: logs, unit: unit)
-                    Text(advice.line)
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.textSecondary)
-                    if let tip = advice.prescription.tip {
-                        Label(tip, systemImage: "exclamationmark.triangle.fill")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Theme.warning)
-                    }
-                } else {
-                    Text("沒有符合的動作，這一格會略過")
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.textSecondary)
+                if let tip = advice.prescription.tip {
+                    Label(tip, systemImage: "exclamationmark.triangle.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.warning)
                 }
+            } else {
+                Text("沒有符合的動作，這一格會略過")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.textSecondary)
             }
-            .multilineTextAlignment(.leading)
-            Spacer(minLength: 0)
+        }
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .topTrailing) {
             if showsChevron {
                 // 「換」的圖示；整張卡都能點（CHANGE_20 §2）
                 Image(systemName: "arrow.triangle.2.circlepath")
