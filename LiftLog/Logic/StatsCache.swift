@@ -66,6 +66,9 @@ nonisolated struct StatsSnapshot: Sendable {
     var suggestedMainLogs: [ExerciseLog] = []
     /// 下一個「滿 48 小時」的時間（CHANGE_18 §2）：到了之後主項的建議可能會變，StatsCache 在這個時間重算；沒有為 nil
     var recoveryBoundary: Date?
+    /// 「下一次」卡（CHANGE_20 §1）：主項建議的原因、照建議開始時的動作（不含有氧），和建立菜單打開時的格子同一個函式
+    var nextReason: String?
+    var nextSequence: [String] = []
     var mainLifts: [UUID: MainLiftTrend] = [:]
     var balance = Balance()
     /// 近 12 週每週跑步機的分鐘數，由舊到新
@@ -139,6 +142,9 @@ nonisolated struct StatsSnapshot: Sendable {
         snapshot.suggestedMain = PlanRanking.suggestedMain(for: snapshot.nextPlan.dayType, exercises: planExercises,
                                                            history: history, now: now)
         snapshot.suggestedMainLogs = snapshot.suggestedMain.map { history.logs(for: $0.id) } ?? []
+        let states = PlanRanking.resolve(answers: snapshot.nextPlan, picks: [:], exercises: planExercises, history: history, now: now)
+        snapshot.nextReason = states.first?.selected == nil ? nil : states.first?.candidates.reason
+        snapshot.nextSequence = states.filter { $0.slot != .cardio }.compactMap { $0.selected?.name }
 
         // 訓練次數：全 App 同一套規則（以天為單位、只有有氧的處理），頻率卡的長條、每週目標都從這裡算
         snapshot.countedDays = TrainingCount.days(history.sessions, cardioOnlyCounts: cardioOnlyCounts, calendar: calendar)

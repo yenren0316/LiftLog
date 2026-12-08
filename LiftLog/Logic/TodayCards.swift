@@ -21,6 +21,8 @@ nonisolated enum NextCard {
         var detail: String?
         /// detail 是建議重量（強調色，CHANGE_13 §3）；「做到 3RM」不是
         var detailIsSuggestion = false
+        /// 建議的原因（CHANGE_20 §1）：「臥推（速度）昨天練過，換下一個」；和建立菜單主項格的第一個建議同一個
+        var reason: String?
 
         var text: String {
             "主項：\(name ?? "—")" + (detail.map { "・\($0)" } ?? "")
@@ -36,12 +38,13 @@ nonisolated enum NextCard {
 
     /// main：主項格的第一個建議（PlanRanking.suggestedMain）；mainLogs：它的歷次紀錄（建議重量用）。
     /// step 為 nil 時讀設定頁的進位（和建立菜單同一個 SlotAdvice）
+    /// reason：主項建議的原因（StatsSnapshot.nextReason，CHANGE_20 §1）
     static func content(active: Active?, answers: PlanAnswers, main: PlanExercise?, mainLogs: [ExerciseLog],
-                        unit: WeightUnit, step: Double? = nil, now: Date) -> Content {
+                        reason: String? = nil, unit: WeightUnit, step: Double? = nil, now: Date) -> Content {
         if let active { return .active(active) }
-        return .next(dayType: answers.dayType,
-                     main: mainLine(dayType: answers.dayType, main: main, logs: mainLogs, unit: unit, step: step, now: now),
-                     volume: volumeLine(answers))
+        var line = mainLine(dayType: answers.dayType, main: main, logs: mainLogs, unit: unit, step: step, now: now)
+        line.reason = main == nil ? nil : reason
+        return .next(dayType: answers.dayType, main: line, volume: volumeLine(answers))
     }
 
     /// DE 速度主項的建議重量和建立菜單同一個函式（SlotAdvice，強度換算表 60%）；沒有可以計算的紀錄時只寫名稱。
@@ -64,6 +67,11 @@ nonisolated enum NextCard {
     /// 「3 個動作・跑步機 30 分鐘」；不加跑步機時「3 個動作」（建立菜單的預設答案和有氧的預設分鐘）
     static func volumeLine(_ answers: PlanAnswers) -> String {
         "\(answers.count) 個動作" + (answers.cardio ? "・跑步機 \(Prescription.cardioMinutes) 分鐘" : "")
+    }
+
+    /// 照建議開始時的動作順序（CHANGE_20 §1）：「借力推舉 → 坐姿 Cable 划船 → 腹前推」；沒有動作時空字串
+    static func sequence(_ names: [String]) -> String {
+        names.joined(separator: " → ")
     }
 }
 

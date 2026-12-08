@@ -49,7 +49,7 @@ struct PlanSyncTests {
         let snapshot = StatsSnapshot.make(history: PlanHistory(sessions: sessions), exercises: exercises.map { PlanExercise($0) }, now: now)
         guard case let .next(cardDayType, line, volume) = NextCard.content(
             active: nil, answers: snapshot.nextPlan, main: snapshot.suggestedMain, mainLogs: snapshot.suggestedMainLogs,
-            unit: .kg, step: 2.5, now: snapshot.now) else {
+            reason: snapshot.nextReason, unit: .kg, step: 2.5, now: snapshot.now) else {
             Issue.record("沒有進行中的訓練時是下一次的建議")
             return
         }
@@ -77,6 +77,10 @@ struct PlanSyncTests {
             #expect(line.text == "主項：\(main.name)・熟悉日" && planAdvice.line == "熟悉日：逐步加到順手的 5 下，不衝極限", "\(label)")
         }
         #expect(menu.answers.count == PlanDefaults.count(for: expected.dayType), "\(label)")
+        // CHANGE_20 §1：「下一次」卡的建議原因和動作順序 = 建立菜單打開時的主項原因和每一格（不含有氧）
+        #expect(line.reason == mainState.candidates.reason, "\(label)：\(line.reason ?? "")")
+        #expect(snapshot.nextSequence == menu.states.filter { $0.slot != .cardio }.compactMap { $0.selected?.name }, "\(label)")
+        #expect(NextCard.sequence(snapshot.nextSequence).hasPrefix(main.name), "\(label)")
         #expect(volume.hasPrefix("\(menu.answers.count) 個動作"), "\(label)：\(volume)")
 
         // 3. 訓練狀態浮窗：輪替列的下次主項

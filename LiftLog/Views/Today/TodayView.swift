@@ -20,8 +20,9 @@ struct TodayView: View {
                     NextCardView(content: NextCard.content(
                         active: session.map { NextCard.Active(dayType: $0.dayType, title: $0.title, startedAt: $0.startedAt) },
                         answers: snapshot.nextPlan, main: snapshot.suggestedMain, mainLogs: snapshot.suggestedMainLogs,
-                        unit: unit, now: snapshot.now),
-                                 ring: RotationRing.nodes(next: snapshot.nextPlan.dayType, rotation: snapshot.trainingStatus.rotation)
+                        reason: snapshot.nextReason, unit: unit, now: snapshot.now),
+                                 ring: RotationRing.nodes(next: snapshot.nextPlan.dayType, rotation: snapshot.trainingStatus.rotation),
+                                 sequence: NextCard.sequence(snapshot.nextSequence)
                     ) {
                         // 有進行中的訓練：打開訓練畫面；沒有：帶著預設答案進入建立菜單（WorkoutLauncher）
                         if session != nil {
@@ -58,6 +59,8 @@ struct TodayView: View {
 private struct NextCardView: View {
     var content: NextCard.Content
     var ring: [RotationRing.Node]
+    /// 照建議開始時的動作順序（CHANGE_20 §1）
+    var sequence: String
     var onOpen: () -> Void
 
     @State private var preview: DayType?
@@ -74,11 +77,12 @@ private struct NextCardView: View {
                         .padding(.bottom, 6)
                         .transition(.opacity.combined(with: .move(edge: .top)))
                 }
-                mainText(main)
-                    .font(.title3.weight(.bold))
+                mainBlock(main)
+                Text(sequence.isEmpty ? volume : "\(volume)・\(sequence)")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                Text(volume).font(.subheadline).foregroundStyle(Theme.textSecondary)
+                    .minimumScaleFactor(0.75)
                 PrimaryButton(title: "開始", action: onOpen)
                     .padding(.top, 10)
                     .accessibilityLabel("下一次，\(dayType.title)，\(main.text)，\(volume)，開始")
@@ -110,12 +114,32 @@ private struct NextCardView: View {
         active.title.isEmpty ? "訓練" : active.title
     }
 
+    /// 小字「主項」、大字的主項（強調色，建議值）和熟悉日或建議重量；下面是「建議」膠囊和原因（CHANGE_20 §1）。
     /// 建議主項和建議重量用強調色（CHANGE_13 §3）
-    private func mainText(_ main: NextCard.MainLine) -> Text {
-        let name = Text(main.name ?? "—").foregroundStyle(main.name == nil ? Theme.textSecondary : Theme.accent)
-        guard let detail = main.detail else { return Text("主項：\(name)") }
-        let detailText = Text(detail).foregroundStyle(main.detailIsSuggestion ? Theme.accent : Theme.textPrimary)
-        return Text("主項：\(name)・\(detailText)")
+    private func mainBlock(_ main: NextCard.MainLine) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("主項").font(.caption.weight(.semibold)).foregroundStyle(Theme.textSecondary)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(main.name ?? "—")
+                    .font(.title.weight(.heavy))
+                    .foregroundStyle(main.name == nil ? Theme.textSecondary : Theme.accent)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                if let detail = main.detail {
+                    Text(detail)
+                        .font(.headline)
+                        .foregroundStyle(main.detailIsSuggestion ? Theme.accent : Theme.textPrimary)
+                        .lineLimit(1)
+                }
+            }
+            if let reason = main.reason {
+                HStack(spacing: 6) {
+                    AccentChip(text: "建議")
+                    Text(reason).font(.footnote).foregroundStyle(Theme.accent).lineLimit(1).minimumScaleFactor(0.8)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -131,10 +155,11 @@ private struct WeekCardView: View {
     var body: some View {
         Button(action: onOpen) {
             VStack(alignment: .leading, spacing: 12) {
+                // 標題和數字用同一個字級（CHANGE_20 §1，照設計提案）
                 HStack(alignment: .firstTextBaseline) {
-                    Text("本週").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.textSecondary)
+                    Text("本週").font(.headline)
                     Spacer()
-                    Text("\(week.days) 天・\(week.sets) 組").font(.subheadline.weight(.semibold).monospacedDigit())
+                    Text("\(week.days) 天・\(week.sets) 組").font(.headline.monospacedDigit()).fontDesign(.rounded)
                 }
                 VStack(alignment: .leading, spacing: 8) {
                     WeekCalendar(regions: regions, now: now)

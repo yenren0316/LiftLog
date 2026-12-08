@@ -84,6 +84,16 @@ struct TodayCardsTests {
         #expect(none.text == "主項：—" && none.name == nil)
         // 動作數：沒有加跑步機時只寫動作數
         #expect(NextCard.volumeLine(PlanAnswers(dayType: .meLower, count: 2, cardio: false)) == "2 個動作")
+        // 動作順序（CHANGE_20 §1）
+        #expect(NextCard.sequence(["借力推舉", "坐姿 Cable 划船", "腹前推"]) == "借力推舉 → 坐姿 Cable 划船 → 腹前推")
+        #expect(NextCard.sequence([]) == "")
+        // 沒有主項的候選時不寫原因
+        guard case let .next(_, noMain, _) = NextCard.content(active: nil, answers: PlanAnswers(dayType: .meUpper, count: 2, cardio: false),
+                                                               main: nil, mainLogs: [], reason: "輪替從第 1 個開始", unit: .kg, now: now) else {
+            Issue.record("沒有進行中的訓練時是下一次的建議")
+            return
+        }
+        #expect(noMain.reason == nil)
     }
 
     /// 「下一次」卡的主項就是建立菜單主項格預設選的那一個，建議重量用它的紀錄
