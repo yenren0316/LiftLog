@@ -54,24 +54,28 @@ struct WorkoutSummaryView: View {
     var body: some View {
         ScrollViewReader { proxy in
         ScrollView {
+            // CHANGE_20 §5（照設計提案）：最上面置中的「訓練完成」和訓練名稱，再來是新紀錄、三張小卡、各動作、今天體重；
+            // 「完成」固定在最下面
             VStack(alignment: .leading, spacing: 20) {
+                VStack(spacing: 4) {
+                    Text("訓練完成").font(.largeTitle.bold())
+                    Text(summary.title).font(.title3).foregroundStyle(Theme.textSecondary)
+                }
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 8)
+
                 if !summary.records.isEmpty {
                     NewRecordsCard(records: summary.records, unit: unit, appeared: appeared, reduceMotion: reduceMotion)
                 }
 
-                VStack(alignment: .leading, spacing: 6) {
-                    Image(systemName: "checkmark.seal.fill")
-                        .font(.system(size: 48))
-                    Text("訓練完成").font(.largeTitle.bold())
-                    Text(summary.title).font(.title3).foregroundStyle(Theme.textSecondary)
-                }
-
-                HStack(spacing: 0) {
-                    stat(WorkoutSession.format(duration: summary.duration), "總時長")
+                HStack(spacing: 10) {
+                    stat(WorkoutSession.format(duration: summary.duration), "時長")
                     stat(String(summary.lines.count), "動作")
                     stat(String(summary.lines.reduce(0) { $0 + $1.completedSets }), "組")
                 }
-                .card(padding: 16)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("finishStats")
 
                 VStack(alignment: .leading, spacing: 12) {
                     ForEach(summary.lines) { line in
@@ -104,10 +108,17 @@ struct WorkoutSummaryView: View {
                 }
                 .card(padding: 16)
                 .id("weight")
-
-                PrimaryButton(title: "完成", action: finish)
             }
             .padding(16)
+        }
+        // 「完成」固定在最下面（和建立菜單的「開始」一樣用 safeAreaBar）；輸入體重時收起，鍵盤上方不放「完成」（CHANGE_10 §1）
+        .safeAreaBar(edge: .bottom) {
+            if !weightFocused {
+                PrimaryButton(title: "完成", action: finish)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 8)
+                    .accessibilityIdentifier("finishDone")
+            }
         }
         // 輸入今天體重時捲到中間，不被鍵盤和鍵盤上的「完成」蓋住
         .onChange(of: weightFocused) { _, focused in
@@ -159,13 +170,20 @@ struct WorkoutSummaryView: View {
         Double(weightText.replacingOccurrences(of: ",", with: ".")).flatMap { $0 > 0 ? unit.toKg($0) : nil }
     }
 
+    /// 一張小卡：大的數字、下面的小字
     private func stat(_ value: String, _ title: String) -> some View {
         VStack(spacing: 2) {
             Text(value)
-                .font(.system(size: 28, weight: .bold, design: .rounded).monospacedDigit())
+                .font(.system(size: 28, weight: .heavy, design: .rounded).monospacedDigit())
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                // 字縮小時（「1:00:00」）高度不變，三張卡一樣高
+                .frame(height: 34)
             Text(title).font(.footnote).foregroundStyle(Theme.textSecondary)
         }
         .frame(maxWidth: .infinity)
+        .card(padding: 14)
+        .accessibilityElement(children: .combine)
     }
 }
 

@@ -29,10 +29,10 @@ final class NewRecordUITests: XCTestCase {
         XCTAssertTrue(records.waitForExistence(timeout: 5), "完成畫面要有「新紀錄」區塊")
         XCTAssertTrue(records.label.contains("新紀錄") && records.label.contains("臥推") && records.label.contains("估算 1RM 220 kg")
                       && records.label.contains("之前"), records.label)
-        // 在最上方（「訓練完成」上面）
-        XCTAssertLessThan(records.frame.maxY, app.staticTexts["訓練完成"].frame.minY, "新紀錄在最上方")
+        // CHANGE_20 §5：最上面是「訓練完成」，下面是新紀錄（CHANGE_15 §4 是新紀錄在「訓練完成」上面）
+        XCTAssertLessThan(app.staticTexts["訓練完成"].frame.maxY, records.frame.minY, "「訓練完成」下面是新紀錄")
         try await Task.sleep(for: .seconds(1.5))
-        attachScreenshot("V7_finish_new_record")
+        attachScreenshot("V5_finish_new_record")
         app.buttons["完成"].firstMatch.tap()
         XCTAssertTrue(records.waitForNonExistence(timeout: 5))
 
