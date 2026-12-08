@@ -268,8 +268,25 @@ struct WorkoutEditor<Header: View, Footer: View>: View {
     private func currentSetPanel(_ row: SetRowInfo, item: SessionExercise, exercise: Exercise) -> some View {
         let set = row.set
         let resolved = SetLogic.resolved(entered: set.values, placeholder: row.placeholder)
+        let rows = rowInfos(item)
+        let items = session.orderedItems.filter { $0.exercise != nil }
+        let next = items.firstIndex { $0 === item }.flatMap { $0 + 1 < items.count ? items[$0 + 1] : nil }
         return CurrentSetPanel(
             number: row.number,
+            dots: rows.map { info in
+                CurrentSetPanel.Dot(id: info.set.id, label: info.number,
+                                    state: info.set.isCompleted ? .done : info.set === set ? .current : .upcoming)
+            },
+            previous: row.previous.map { previous in
+                SetFormat.short(previous, logType: exercise.logType, unit: unit)
+                    + (row.previousRole.map { "・\($0.shortTitle)" } ?? "")
+            },
+            upNext: next.map { next in
+                CurrentSetPanel.UpNext(
+                    name: next.exercise?.name ?? "",
+                    detail: (["\(next.sets.count) 組"] + [next.advice(unit: unit).weightText].compactMap { $0 }).joined(separator: "・"),
+                    open: { scrollTarget = next.id })
+            },
             weightKg: resolved.weightKg,
             weightIsPlaceholder: set.weightKg == nil,
             reps: resolved.reps,

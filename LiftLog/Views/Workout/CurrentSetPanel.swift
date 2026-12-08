@@ -1,11 +1,35 @@
 import SwiftUI
+import UIKit
+import UIKit.UIGestureRecognizerSubclass
 
 /// 「目前這組」（CHANGE_19 §3）：進行中的訓練裡，目前這組（第一個沒打勾的組，和即時動態的「下一組」同一個）
 /// 所在的動作卡片上方。大字的重量、重量轉盤（兩旁 −、＋）、次數的 −、＋，和實體按鈕「完成第 N 組」。
+/// CHANGE_20 §3 加上這個動作每一組的進度圓點（「目前這組」那一列的右邊）、「上一次」（重量的右邊），
+/// 和最下面的「接下來」（下一個動作）。
 /// 轉盤和次數改的是那一組的值（和在表格裡輸入一樣）；完成和表格的 ✓ 同一個函式（WorkoutService.complete）
 struct CurrentSetPanel: View {
+    /// 進度圓點的一顆：組號和狀態
+    struct Dot: Identifiable {
+        enum State { case done, current, upcoming }
+        var id: UUID
+        var label: String
+        var state: State
+    }
+
+    /// 接下來的動作：名稱、「3 組・上次 45 kg」
+    struct UpNext {
+        var name: String
+        var detail: String
+        var open: () -> Void
+    }
+
     /// 組號（「3」「W」「M」）
     var number: String
+    /// 這個動作每一組（依順序）
+    var dots: [Dot] = []
+    /// 上一次「55 × 8」（來自其他角色時「・ME」）；沒有時 nil
+    var previous: String?
+    var upNext: UpNext?
     /// 這一組的重量和次數：已填的值，沒填時是灰字預填（isPlaceholder）
     var weightKg: Double?
     var weightIsPlaceholder: Bool
@@ -26,24 +50,33 @@ struct CurrentSetPanel: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("目前這組").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.textSecondary)
-                Spacer()
-                Text("第 \(number) 組").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.textSecondary)
-            }
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(weightKg.map { unit.format(kg: $0) } ?? "—")
-                    .font(.system(size: 60, weight: .heavy, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(weightIsPlaceholder ? Theme.textSecondary : Theme.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .contentTransition(.numericText(value: displayValue ?? 0))
-                Text(isAssisted ? "輔助 \(unit.symbol)" : unit.symbol)
-                    .font(.title3.weight(.bold))
+            header
+            HStack(alignment: .lastTextBaseline, spacing: 6) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(weightKg.map { unit.format(kg: $0) } ?? "—")
+                        .font(.system(size: 60, weight: .heavy, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(weightIsPlaceholder ? Theme.textSecondary : Theme.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .contentTransition(.numericText(value: displayValue ?? 0))
+                    Text(isAssisted ? "輔助 \(unit.symbol)" : unit.symbol)
+                        .font(.title3.weight(.bold))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                .accessibilityHidden(true)
+                Spacer(minLength: 8)
+                if let previous {
+                    VStack(alignment: .trailing, spacing: 0) {
+                        Text("上一次").font(.caption)
+                        Text(previous).font(.subheadline.weight(.semibold)).monospacedDigit().lineLimit(1)
+                    }
                     .foregroundStyle(Theme.textSecondary)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("上一次 \(previous)")
+                    .accessibilityIdentifier("previousSet")
+                }
             }
-            .accessibilityHidden(true)
             HStack(spacing: 8) {
                 stepButton("minus", label: "減 \(Units.number(step)) \(unit.symbol)") { move(by: -1) }
                 WeightDialView(value: displayValue ?? 0, step: step, range: WeightDial.range(allowsNegative: allowsNegative),
@@ -70,12 +103,52 @@ struct CurrentSetPanel: View {
             }
             PrimaryButton(title: completeTitle, isEnabled: canComplete, action: complete)
                 .accessibilityIdentifier("completeCurrentSet")
+            if let upNext {
+                Button(action: upNext.open) {
+                    HStack(spacing: 10) {
+                        Text("接下來").font(.footnote).foregroundStyle(Theme.textSecondary)
+                        Text(upNext.name).font(.subheadline.weight(.bold)).lineLimit(1)
+                        Spacer(minLength: 8)
+                        Text(upNext.detail).font(.footnote).foregroundStyle(Theme.textSecondary).lineLimit(1)
+                    }
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 44)
+                    .background(Theme.background.opacity(0.6), in: .rect(cornerRadius: 14, style: .continuous))
+                }
+                .buttonStyle(.pressable)
+                .accessibilityIdentifier("upNext")
+            }
         }
         .padding(14)
         .background(Theme.field.opacity(0.55), in: .rect(cornerRadius: 22, style: .continuous))
         .sensoryFeedback(.selection, trigger: reps)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("currentSetPanel")
+    }
+
+    /// 「目前這組」和這個動作每一組的進度圓點（CHANGE_20 §3）：圓點在同一列的右邊，放不下時換到下一行；
+    /// 只有一組時寫「第 1 組」
+    @ViewBuilder private var header: some View {
+        let title = Text("目前這組").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.textSecondary)
+        if dots.count > 1 {
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    title
+                    Spacer(minLength: 8)
+                    SetDots(dots: dots, wraps: false)
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    title
+                    SetDots(dots: dots, wraps: true)
+                }
+            }
+        } else {
+            HStack(alignment: .firstTextBaseline) {
+                title
+                Spacer()
+                Text("第 \(number) 組").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.textSecondary)
+            }
+        }
     }
 
     /// 「完成第 3 組・50 kg × 5」
@@ -100,6 +173,52 @@ struct CurrentSetPanel: View {
         }
         .buttonStyle(.pressable)
         .accessibilityLabel(label)
+    }
+}
+
+/// 這個動作每一組的進度圓點（CHANGE_20 §3）：完成的是 done 色加勾勾，目前這組強調色的外框，之後的中性色；
+/// 每顆寫組號（熱身 W、MAX M），不只靠顏色
+private struct SetDots: View {
+    var dots: [CurrentSetPanel.Dot]
+    /// 放不下一列時換行（在「目前這組」下面）
+    var wraps: Bool
+
+    private static let size: CGFloat = 26
+
+    var body: some View {
+        Group {
+            if wraps {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: Self.size, maximum: Self.size + 8), spacing: 5)], alignment: .leading,
+                          spacing: 5) { cells }
+            } else {
+                HStack(spacing: 5) { cells }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("setDots")
+    }
+
+    private var cells: some View {
+        ForEach(dots) { dot in
+            ZStack {
+                switch dot.state {
+                case .done:
+                    Circle().fill(Theme.done)
+                    Image(systemName: "checkmark").font(.caption.weight(.heavy)).foregroundStyle(Theme.background)
+                case .current:
+                    Circle().fill(Theme.background)
+                    Circle().strokeBorder(Theme.accent, lineWidth: 2.5)
+                    Text(dot.label).font(.footnote.weight(.heavy)).fontDesign(.rounded)
+                case .upcoming:
+                    Circle().fill(Theme.field)
+                    Text(dot.label).font(.footnote.weight(.bold)).fontDesign(.rounded).foregroundStyle(Theme.textSecondary)
+                }
+            }
+            .frame(width: Self.size, height: Self.size)
+            .accessibilityElement()
+            .accessibilityLabel("第 \(dot.label) 組")
+            .accessibilityValue(dot.state == .done ? "已完成" : dot.state == .current ? "目前這組" : "還沒做")
+        }
     }
 }
 
@@ -146,23 +265,22 @@ struct WeightDialView: View {
         .frame(height: 52)
         .background(Theme.background, in: .rect(cornerRadius: 14, style: .continuous))
         .contentShape(.rect)
+        // 只認左右的拖曳（CHANGE_20 §3）：上下的拖曳交給清單捲動
         .gesture(
-            DragGesture(minimumDistance: 2)
-                .onChanged { drag in
-                    if dragStart == nil {
-                        dragStart = value
-                        dismissKeyboard()
-                    }
-                    let steps = WeightDial.steps(translation: drag.translation.width)
-                    residual = drag.translation.width + CGFloat(steps) * WeightDial.spacing
-                    guard let start = dragStart else { return }
-                    let next = WeightDial.value(start: start, steps: steps, step: step, range: range)
-                    if steps != 0, next != value { onChange(next) }
+            HorizontalDragGesture { translation in
+                if dragStart == nil {
+                    dragStart = value
+                    dismissKeyboard()
                 }
-                .onEnded { _ in
-                    dragStart = nil
-                    withAnimation(.snappy(duration: 0.2)) { residual = 0 }
-                }
+                let steps = WeightDial.steps(translation: translation)
+                residual = translation + CGFloat(steps) * WeightDial.spacing
+                guard let start = dragStart else { return }
+                let next = WeightDial.value(start: start, steps: steps, step: step, range: range)
+                if steps != 0, next != value { onChange(next) }
+            } onEnded: {
+                dragStart = nil
+                withAnimation(.snappy(duration: 0.2)) { residual = 0 }
+            }
         )
         .sensoryFeedback(.selection, trigger: value)
         .accessibilityElement()
@@ -172,5 +290,57 @@ struct WeightDialView: View {
             onChange(WeightDial.value(start: value, steps: direction == .increment ? 1 : -1, step: step, range: range))
         }
         .accessibilityIdentifier("weightDial")
+    }
+}
+
+/// 重量轉盤的拖曳（CHANGE_20 §3）：只認左右。CHANGE_19 用 SwiftUI 的 DragGesture，手指從轉盤上開始往上滑時整個清單捲不動
+/// （和 CHANGE_10 §0-1 圖表的問題一樣）。改成 UIKit 的 pan：手指一開始上下比左右多就失敗，交給清單捲動；
+/// 清單的捲動要等它失敗才開始，左右拖曳時清單不會搶走
+struct HorizontalDragGesture: UIGestureRecognizerRepresentable {
+    /// 左右移動的距離（pt）
+    var onChanged: (CGFloat) -> Void
+    var onEnded: () -> Void
+
+    func makeUIGestureRecognizer(context: Context) -> HorizontalPanRecognizer {
+        HorizontalPanRecognizer()
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: HorizontalPanRecognizer, context: Context) {
+        switch recognizer.state {
+        case .began, .changed: onChanged(recognizer.translation(in: recognizer.view).x)
+        case .ended, .cancelled: onEnded()
+        default: break
+        }
+    }
+}
+
+/// 只認左右的 pan：還沒開始時手指上下移動比左右多（超過 4 pt）就失敗
+final class HorizontalPanRecognizer: UIPanGestureRecognizer {
+    private var start: CGPoint?
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesBegan(touches, with: event)
+        if start == nil { start = touches.first?.location(in: view) }
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        if state == .possible, let start, let point = touches.first?.location(in: view) {
+            let dx = abs(point.x - start.x), dy = abs(point.y - start.y)
+            if dy > 4, dy > dx {
+                state = .failed
+                return
+            }
+        }
+        super.touchesMoved(touches, with: event)
+    }
+
+    override func reset() {
+        super.reset()
+        start = nil
+    }
+
+    /// 清單（捲動視圖）的 pan 要等這個失敗才開始
+    override func shouldBeRequiredToFail(by other: UIGestureRecognizer) -> Bool {
+        other is UIPanGestureRecognizer && other.view is UIScrollView
     }
 }

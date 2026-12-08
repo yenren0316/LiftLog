@@ -123,8 +123,12 @@ final class LiveActivityUITests: XCTestCase {
             XCTAssertTrue(bar.waitForExistence(timeout: 10))
             bar.tap()
         }
-        let first = app.buttons["臥推-1-check"]
-        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        // 休息倒數在最上面、表格在「目前這組」下面（CHANGE_20 §3）：捲到第 2 組（第 1 組就在它上面）
+        let first = app.buttons["臥推-1-check"], second = app.buttons["臥推-2-check"]
+        XCTAssertTrue(app.descendants(matching: .any)["currentSetPanel"].firstMatch.waitForExistence(timeout: 10))
+        try await Task.sleep(for: .seconds(1))
+        app.scrollIntoView(second)
+        XCTAssertTrue(first.waitForExistence(timeout: 5) && second.exists)
         attachScreenshot(relaunch ? "app_after_closed" : "app_after_island")
         XCTAssertEqual(first.value as? String, "已完成", "鎖定畫面完成的組沒有反映在訓練畫面")
         XCTAssertEqual(app.buttons["臥推-2-check"].value as? String, "未完成", "只應該完成一組")

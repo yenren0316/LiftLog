@@ -52,4 +52,22 @@ extension XCUIApplication {
     func point(x: CGFloat, y: CGFloat) -> XCUICoordinate {
         coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
     }
+
+    /// 訓練畫面的表格在「目前這組」下面（CHANGE_20 §3），休息時上面還有倒數：把那一列慢慢往上捲進畫面。
+    /// 從左邊的留白開始拖（不碰到重量轉盤），每次約 1/4 個畫面，最多 tries 次
+    func scrollIntoView(_ element: XCUIElement, tries: Int = 4) {
+        for _ in 0..<tries where !(element.exists && element.isHittable) {
+            point(x: 12, y: frame.height * 0.7)
+                .press(forDuration: 0.05, thenDragTo: point(x: 12, y: frame.height * 0.45), withVelocity: .slow,
+                       thenHoldForDuration: 0.3)
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+    }
+
+    /// 在 field 上面、離它最近而且點得到的文字（點空白處收起鍵盤的測試用）
+    func nearestText(above field: XCUIElement, matching predicate: NSPredicate) -> XCUIElement? {
+        staticTexts.matching(predicate).allElementsBoundByIndex
+            .filter { $0.isHittable && $0.frame.maxY <= field.frame.minY }
+            .max { $0.frame.maxY < $1.frame.maxY }
+    }
 }

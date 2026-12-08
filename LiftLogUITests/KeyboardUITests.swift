@@ -65,10 +65,13 @@ final class KeyboardUITests: XCTestCase {
         // CHANGE_11 §4-2：鍵盤列（-2.5／+2.5／+5、下一格、完成）換成候選列
         XCTAssertFalse(app.buttons["下一格"].exists, "不該再有鍵盤列的「下一格」")
         XCTAssertFalse(app.buttons["+2.5"].exists, "不該再有鍵盤列的 +2.5")
-        // 點標題下面的日期（不是輸入框）
+        // 點輸入框以外的文字：表格上面的欄名「上一次」。CHANGE_20 §3 起「目前這組」變高，打開鍵盤時
+        // 標題下面的日期（CHANGE_11～19 點的地方）捲到畫面外
         var hiddenByTap = false
         for _ in 0..<2 where !hiddenByTap {
-            app.staticTexts.matching(NSPredicate(format: "label CONTAINS '2026'")).firstMatch.tap()
+            let header = app.nearestText(above: field, matching: NSPredicate(format: "label == '上一次'"))
+            XCTAssertNotNil(header, "重量欄上面要有欄名「上一次」")
+            header?.tap()
             hiddenByTap = await waitForKeyboard(false, timeout: 4)
         }
         XCTAssertTrue(hiddenByTap, "點輸入框以外的地方要收起鍵盤")
@@ -138,10 +141,6 @@ final class KeyboardUITests: XCTestCase {
         await tapAndExpectHidden("組與組之間", opening: second) {
             app.point(x: 8, y: (first.frame.maxY + second.frame.minY) / 2).tap()
         }
-        // 說明列（預設參數「3–4 組 × 8–12 下・休息 60–90 秒」）
-        await tapAndExpectHidden("說明列") {
-            app.staticTexts.matching(NSPredicate(format: "label CONTAINS '休息'")).firstMatch.tap()
-        }
         // 動作標題（點了也會打開動作說明，關掉它）。CHANGE_19 §3 起臥推的標題和組之間隔著「目前這組」，
         // 鍵盤打開時標題在畫面外：改用下一張卡片（輔助引體向上，標題就在組的上面），先捲到它
         let pullField = app.textFields["輔助引體向上-1-weight"].firstMatch
@@ -150,6 +149,13 @@ final class KeyboardUITests: XCTestCase {
             try await Task.sleep(for: .seconds(0.5))
         }
         XCTAssertTrue(pullField.isHittable, "要捲到輔助引體向上的組")
+        // 說明列（預設參數「…・休息 60–90 秒」）：CHANGE_20 §3 起臥推的說明列在鍵盤打開時捲到畫面外，
+        // 改用輔助引體向上的說明列
+        await tapAndExpectHidden("說明列", opening: pullField) {
+            let line = app.nearestText(above: pullField, matching: NSPredicate(format: "label CONTAINS '休息'"))
+            XCTAssertNotNil(line, "輔助引體向上要有說明列")
+            line?.tap()
+        }
         await tapAndExpectHidden("動作標題", opening: pullField) {
             app.buttons.matching(NSPredicate(format: "label BEGINSWITH '輔助引體向上'")).firstMatch.tap()
         }
