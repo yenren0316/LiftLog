@@ -217,19 +217,24 @@ final class CurrentSetPanelUITests: XCTestCase {
             let skip = app.buttons["跳過休息"]
             if skip.waitForExistence(timeout: 5) { skip.tap() }
             try await Task.sleep(for: .seconds(0.6))
-            if kind.name == "跑步機" {
-                // 只有一組：完成後切到下一個還有沒完成的組的動作（臥推，清單捲回上面）。
-                // 捲到跑步機（清單是 lazy 的，捲到之前這一列不存在）、展開回來，面板是「這個動作完成了」
-                let row = collapsedRow(app, kind.name)
+            if kind.name != "臥推" {
+                // 跳過休息時面板回到下一組（CHANGE_21 §4：依順序第一個沒打勾的組，就是休息畫面寫的臥推第 2 組）
                 XCTAssertTrue(app.staticTexts["panelTitle"].waitForExistence(timeout: 3))
+                XCTAssertTrue(complete.label.hasPrefix("完成第 2 組"), "\(kind.name)：跳過休息後面板是下一組（臥推第 2 組）：\(complete.label)")
+                // 捲到這個動作（清單是 lazy 的，捲到之前這一列不存在）、點它展開回來
+                let row = collapsedRow(app, kind.name)
                 for _ in 0..<8 where !(row.exists && row.isHittable) {
                     app.swipeUp(velocity: .slow)
                     try await Task.sleep(for: .seconds(0.4))
                 }
                 row.tap()
                 XCTAssertTrue(row.waitForNonExistence(timeout: 3), "\(kind.name)：點了要展開")
-                let title = app.staticTexts["panelTitle"]
-                XCTAssertTrue(title.waitForExistence(timeout: 3) && title.label == "這個動作完成了", title.label)
+                try await Task.sleep(for: .seconds(0.4))
+                if kind.name == "跑步機" {
+                    // 只有一組：面板是「這個動作完成了」
+                    let title = app.staticTexts["panelTitle"]
+                    XCTAssertEqual(title.label, "這個動作完成了")
+                }
             }
             let done = dot(app, "第 1 組", "已完成")
             XCTAssertTrue(done.waitForExistence(timeout: 3), "\(kind.name)：第 1 組完成")

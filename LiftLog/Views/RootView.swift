@@ -62,10 +62,14 @@ struct RootView: View {
             // 小工具的＋如果在小工具的程序執行，連結留在 App Group，回到前景時接手
             .onChange(of: scenePhase, initial: true) { _, phase in
                 guard phase == .active else { return }
+                // 回到前景（解鎖、從鎖定畫面或動態島點進來）：休息中先顯示休息畫面（CHANGE_21 §4）
+                coordinator.restScreenHidden = false
                 router.consumePendingLink()
                 // 回到前景：日期和上次計算時不同就重算統計（CHANGE_11 §2）
                 stats.refresh(.foreground)
             }
+            // 開始新的休息（在訓練畫面或即時動態完成一組、手動開始）：先顯示休息畫面（CHANGE_21 §4）
+            .onChange(of: restTimer.startDate) { coordinator.restScreenHidden = false }
             .onChange(of: router.pending, initial: true) { _, link in
                 if let link { handle(link) }
             }
@@ -86,6 +90,7 @@ struct RootView: View {
         case .workout:
             coordinator.summary = nil
             coordinator.isExpanded = true
+            coordinator.restScreenHidden = false
         case .plan:
             closeWorkout()
             coordinator.tab = .today

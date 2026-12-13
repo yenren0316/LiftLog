@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// 休息畫面（CHANGE_20 §4，照設計提案）：在訓練畫面完成一組、開始休息時，畫面換成大的倒數環、「休息」和剩下的時間、
+/// 休息畫面（CHANGE_20 §4，照設計提案）：大的倒數環、「休息」和剩下的時間、
 /// −15／+15／跳過三個實體按鈕，和「下一組」卡片（和即時動態的「下一組」同一份內容）。
-/// 「看訓練內容」回到訓練畫面（倒數照舊在最上面）；跳過或倒數結束時自己收起。
+/// CHANGE_21 §4 起休息中每次打開訓練畫面都先顯示它。「看訓練內容」或點「下一組」卡片切到訓練內容、面板停在下一組
+/// （倒數照舊在最上面，點它回到這裡）；跳過或倒數結束時自己收起。
 /// 倒數的數字是系統的計時文字；環每半秒畫一次（不是一直跑的動畫）
 struct RestScreen: View {
     let session: WorkoutSession
@@ -24,18 +25,23 @@ struct RestScreen: View {
                         key("跳過", label: "跳過休息", prominent: true) { timer.skip() }
                     }
                     if next.setNumber > 0 {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("下一組").font(.footnote).foregroundStyle(Theme.textSecondary)
-                            HStack(alignment: .firstTextBaseline) {
-                                Text(next.exerciseName ?? "").font(.title3.weight(.heavy)).lineLimit(1)
-                                Spacer(minLength: 8)
-                                Text(next.setText).font(.subheadline).foregroundStyle(Theme.textSecondary)
+                        // 整張卡片都能點（按壓時換成按壓色）：切到訓練內容，面板停在這一組
+                        Button(action: onBack) {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("下一組").font(.footnote).foregroundStyle(Theme.textSecondary)
+                                HStack(alignment: .firstTextBaseline) {
+                                    Text(next.exerciseName ?? "").font(.title3.weight(.heavy)).lineLimit(1)
+                                    Spacer(minLength: 8)
+                                    Text(next.setText).font(.subheadline).foregroundStyle(Theme.textSecondary)
+                                }
+                                if let value = next.value {
+                                    Text(value).font(.system(size: 30, weight: .heavy, design: .rounded)).monospacedDigit()
+                                }
                             }
-                            if let value = next.value {
-                                Text(value).font(.system(size: 30, weight: .heavy, design: .rounded)).monospacedDigit()
-                            }
+                            .foregroundStyle(Theme.textPrimary)
+                            .padding(18)
                         }
-                        .card(padding: 18)
+                        .buttonStyle(.tapCard)
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("restNextSet")
                     }

@@ -34,7 +34,13 @@ enum AppTab: Hashable, CaseIterable {
 final class WorkoutCoordinator {
     var tab: AppTab = .today
     /// 打開訓練畫面（全高的 sheet，CHANGE_15 §3）；往下拖關閉或按收合時變成 false
-    var isExpanded = false
+    var isExpanded = false {
+        // 打開訓練畫面（訓練中橫條、即時動態、往下拖縮小後再打開）：休息中先顯示休息畫面（CHANGE_21 §4）
+        didSet { if isExpanded, !oldValue { restScreenHidden = false } }
+    }
+    /// 休息中使用者按了「看訓練內容」或「下一組」卡片，正在看訓練內容（CHANGE_21 §4）。
+    /// 休息畫面顯示的條件是「休息中而且這個是 false」：打開訓練畫面、開始新的休息、回到前景、點倒數條時變回 false
+    var restScreenHidden = false
     /// 剛完成的訓練摘要；有值時訓練畫面的 sheet 顯示完成畫面（不能往下拖關閉）
     var summary: WorkoutSummary?
     /// 完成時沒有任何已完成的組，整次訓練已刪除

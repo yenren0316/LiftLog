@@ -12,19 +12,14 @@ struct WorkoutView: View {
 
     @State private var confirmingDiscard = false
     @State private var askingIncomplete = false
-    /// 在訓練畫面完成一組、開始休息時打開的休息畫面（CHANGE_20 §4）。從即時動態完成、重開 App 時正在休息都不打開
-    @State private var showingRest = false
 
-    private var resting: Bool { showingRest && restTimer.isRunning }
+    /// 休息畫面（CHANGE_20 §4；CHANGE_21 §4 起休息中每次打開訓練畫面都先顯示它）：休息中、而且使用者沒有切到訓練內容
+    private var resting: Bool { restTimer.isRunning && !coordinator.restScreenHidden }
 
     var body: some View {
         NavigationStack {
             WorkoutEditor(session: session, openAddOnAppear: coordinator.openAddOnExpand,
-                          onAutoOpenedAdd: { coordinator.openAddOnExpand = false },
-                          onCompleted: {
-                              // 打勾之後開始了休息（設定頁沒關掉自動休息、還有下一組）才換成休息畫面
-                              if restTimer.isRunning, session.nextSet() != nil { showingRest = true }
-                          }) {
+                          onAutoOpenedAdd: { coordinator.openAddOnExpand = false }) {
                 header
             } footer: {
                 // 最後一個動作下面的紅字按鈕（CHANGE_10 §0-3，取代右上角的 ••• 選單）
@@ -33,18 +28,24 @@ struct WorkoutView: View {
                     .foregroundStyle(Theme.danger)
                     .frame(maxWidth: .infinity, minHeight: 48)
             }
+            // 訓練內容上面的倒數條：點按鈕以外的地方回到休息畫面（CHANGE_21 §4）
             .safeAreaInset(edge: .top) {
-                if !resting { RestTimerBar() }
+                if !resting { RestTimerBar { coordinator.restScreenHidden = false } }
             }
-            // 休息畫面蓋在訓練內容上面（上面的按鈕照舊）；「看訓練內容」、跳過、倒數結束時收起
+            // 休息畫面蓋在訓練內容上面（上面的按鈕照舊）；「看訓練內容」、「下一組」卡片切到訓練內容，跳過、倒數結束時收起
             .overlay {
                 if resting {
-                    RestScreen(session: session) { showingRest = false }
-                        .transition(.opacity)
+                    RestScreen(session: session) {
+                        coordinator.restScreenHidden = true
+                        showNextSet()
+                    }
+                    .transition(.opacity)
                 }
             }
+            // 休息畫面開著時休息結束或跳過：切到訓練內容，面板停在下一組（觸覺回饋照舊是下面的 finishedCount）。
+            // 已經在看訓練內容時不動面板
             .onChange(of: restTimer.isRunning) { _, running in
-                if !running { showingRest = false }
+                if !running, !coordinator.restScreenHidden { showNextSet() }
             }
             .animation(.snappy, value: restTimer.isRunning)
             .animation(.snappy, value: resting)
@@ -105,6 +106,12 @@ struct WorkoutView: View {
             .font(.subheadline)
             .foregroundStyle(Theme.textSecondary)
         }
+    }
+
+    /// 面板回到下一組（和即時動態、休息畫面的「下一組」同一個 WorkoutSession.nextSet）
+    private func showNextSet() {
+        coordinator.focusedItemID = nil
+        coordinator.selectedSetID = nil
     }
 
     private func finishTapped() {

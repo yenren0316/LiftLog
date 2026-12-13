@@ -18,6 +18,11 @@ final class TimerTextUITests: XCTestCase {
         app.launchWithoutActiveWorkout(["-demoData", "YES", "-demoWorkout", "YES", "-demoRest", "90"])
         XCTAssertTrue(app.buttons["縮小"].waitForExistence(timeout: 15))
         allowNotificationsIfAsked()
+        // CHANGE_21 §4：休息中先顯示休息畫面，「看訓練內容」切到內容，倒數條在最上面
+        let rest = app.descendants(matching: .any)["restScreen"].firstMatch
+        XCTAssertTrue(rest.waitForExistence(timeout: 5), "休息中先顯示休息畫面")
+        app.buttons["restBack"].tap()
+        XCTAssertTrue(rest.waitForNonExistence(timeout: 3), "「看訓練內容」切到訓練內容")
         let countdown = app.staticTexts["restCountdown"]
         XCTAssertTrue(countdown.waitForExistence(timeout: 5), "要有休息倒數")
         attachScreenshot("rest_countdown")

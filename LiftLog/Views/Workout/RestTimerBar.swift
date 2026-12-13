@@ -1,8 +1,11 @@
 import SwiftUI
 
 /// 訓練中畫面頂部的休息倒數：-15 秒、+15 秒、跳過。
-/// 倒數和進度條是系統的計時文字和計時進度條，自己跳秒（CHANGE_12 §1）；調整或跳過時換掉時間區間，畫面立刻更新
+/// 倒數和進度條是系統的計時文字和計時進度條，自己跳秒（CHANGE_12 §1）；調整或跳過時換掉時間區間，畫面立刻更新。
+/// 和休息畫面是同一個 RestTimer，兩邊的 −15、+15、跳過立刻同步。點三顆按鈕以外的地方回到休息畫面（CHANGE_21 §4）
 struct RestTimerBar: View {
+    var onTap: () -> Void = {}
+
     @Environment(RestTimer.self) private var timer
 
     var body: some View {
@@ -29,6 +32,12 @@ struct RestTimerBar: View {
             .padding(14)
             .background(Theme.card, in: .rect(cornerRadius: 20))
             .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.separator))
+            // 按鈕自己接手點擊；其他地方（倒數、進度條、空白）回到休息畫面
+            .contentShape(.rect(cornerRadius: 20))
+            .onTapGesture(perform: onTap)
+            .accessibilityElement(children: .contain)
+            .accessibilityAction(named: "回到休息畫面", onTap)
+            .accessibilityIdentifier("restBar")
             .padding(.horizontal, 16)
             .padding(.bottom, 6)
             .transition(.move(edge: .top).combined(with: .opacity))

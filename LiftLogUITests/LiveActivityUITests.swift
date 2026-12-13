@@ -122,12 +122,13 @@ final class LiveActivityUITests: XCTestCase {
             XCTAssertTrue(bar.waitForExistence(timeout: 10))
             bar.tap()
         }
-        // 休息畫面打開著時先回到訓練內容；面板的圓點：第 1 組完成、第 2 組是下一組（CHANGE_21 §1：沒有表格）
-        let back = app.buttons["restBack"]
-        if back.waitForExistence(timeout: 3) {
-            attachScreenshot(relaunch ? "app_after_closed_rest" : "app_after_island_rest")
-            back.tap()
-        }
+        // CHANGE_21 §4：休息中打開訓練畫面先顯示休息畫面，下一組是臥推第 2 組
+        let next = app.descendants(matching: .any)["restNextSet"].firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 10), "從即時動態完成一組之後打開 App，要先顯示休息畫面")
+        XCTAssertTrue(next.label.contains("臥推") && next.label.contains("第 2／"), "休息畫面的下一組：\(next.label)")
+        attachScreenshot(relaunch ? "app_after_closed_rest" : "app_after_island_rest")
+        // 點「下一組」卡片切到訓練內容；面板的圓點：第 1 組完成、第 2 組是下一組（CHANGE_21 §1：沒有表格）
+        next.tap()
         XCTAssertTrue(app.descendants(matching: .any)["currentSetPanel"].firstMatch.waitForExistence(timeout: 10))
         try await Task.sleep(for: .seconds(1))
         attachScreenshot(relaunch ? "app_after_closed" : "app_after_island")
