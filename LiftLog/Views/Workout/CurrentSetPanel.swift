@@ -150,16 +150,19 @@ struct CurrentSetPanel: View {
                                  label: SetPanel.unitLabel(field, logType: logType, unilateral: unilateral, unit: unit, equipment: equipment),
                                  unit: unit) { setValue(field, $0) }
                     .accessibilityIdentifier("panel-\(field)")
+                // 單位不壓縮（「57.5 kg」「13 輔助 kg」放不下時以前被擠成直的或兩行）；空間不夠時縮「上一次」
                 Text(SetPanel.unitLabel(field, logType: logType, unilateral: unilateral, unit: unit, equipment: equipment))
                     .font(.title3.weight(.bold))
                     .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
+                    .fixedSize()
                     .accessibilityHidden(true)
             }
             Spacer(minLength: 8)
             if let previous {
                 VStack(alignment: .trailing, spacing: 0) {
-                    Text("上一次").font(.caption)
-                    Text(previous).font(.subheadline.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                    Text("上一次").font(.caption).lineLimit(1)
+                    Text(previous).font(.subheadline.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
                 }
                 .foregroundStyle(Theme.textSecondary)
                 .accessibilityElement(children: .ignore)
