@@ -142,9 +142,41 @@ enum WorkoutActions {
         return true
     }
 
-    static func addSet(to item: SessionExercise, in context: ModelContext) {
+    /// 新增一組。copyingLast（訓練畫面圓點後面的「＋」，CHANGE_21 §1-2）：值沿用前一組（有輸入用輸入，沒輸入用灰字預填），
+    /// 種類是正式組；表格的「新增一組」不帶值，灰字預填照舊（上一次或前一組）
+    @discardableResult
+    static func addSet(to item: SessionExercise, copyingLast: Bool = false, in context: ModelContext) -> SetRecord {
         let order = (item.sets.map(\.order).max() ?? -1) + 1
-        context.insert(SetRecord(sessionExercise: item, order: order))
+        let set = SetRecord(sessionExercise: item, order: order)
+        if copyingLast, let last = item.setHints().last {
+            let values = SetLogic.resolved(entered: last.set.values, placeholder: last.placeholder)
+            set.weightKg = values.weightKg
+            set.reps = values.reps
+            set.incline = values.incline
+            set.speed = values.speed
+            set.minutes = values.minutes
+            set.seconds = values.seconds
+        }
+        context.insert(set)
+        save(context)
+        return set
+    }
+
+    /// 取消打勾：數值保留（表格的 ✓ 和面板的「取消完成」）
+    static func uncomplete(_ set: SetRecord, in context: ModelContext) {
+        set.isCompleted = false
+        set.completedAt = nil
+        save(context)
+    }
+
+    /// 改一組的值，不改打勾和完成時間（面板的「更新第 N 組」，CHANGE_21 §1-2：只更新數值，不開始休息）
+    static func update(_ set: SetRecord, to values: SetValues, in context: ModelContext) {
+        set.weightKg = values.weightKg
+        set.reps = values.reps
+        set.incline = values.incline
+        set.speed = values.speed
+        set.minutes = values.minutes
+        set.seconds = values.seconds
         save(context)
     }
 

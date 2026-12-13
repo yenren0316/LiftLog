@@ -31,7 +31,7 @@ final class WorkoutService {
     @discardableResult
     func complete(_ set: SetRecord) -> Bool {
         guard WorkoutActions.complete(set, placeholder: set.placeholder, in: context) else { return false }
-        if let item = set.sessionExercise, let session = item.session, session.isActive, session.currentSet != nil {
+        if let item = set.sessionExercise, let session = item.session, session.isActive, session.nextSet() != nil {
             startRest(after: item)
         }
         return true

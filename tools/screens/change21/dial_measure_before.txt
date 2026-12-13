@@ -1,0 +1,18 @@
+# CHANGE_21 §5-3 修改前（CHANGE_20 的轉盤：SwiftUI 每過一格寫進那一組並存檔），DialDragUITests，iPhone 17 Pro 模擬器 Debug 版
+15:14:02.091 Df LiftLog[11744:38aff9] [com.aaronhou.LiftLog:hitch] idle seconds=2.01 iterations=98 busy=28.6ms hitches=0 hitchRatio=0.0ms/s maxBusy=14.6ms
+15:14:13.609 Df LiftLog[11744:38aff9] [com.aaronhou.LiftLog:hitch] dial drags=1 seconds=1.88 iterations=29 busy=1076ms hitches=1 hitchRatio=555.7ms/s maxBusy=1061.3ms steps=4 stepAvg=35.35ms stepMax=89.87ms
+15:14:18.163 Df LiftLog[11744:38aff9] [com.aaronhou.LiftLog:hitch] dial drags=2 seconds=3.68 iterations=77 busy=2713ms hitches=5 hitchRatio=707.9ms/s maxBusy=1061.3ms steps=8 stepAvg=25.94ms stepMax=89.87ms
+15:14:22.682 Df LiftLog[11744:38aff9] [com.aaronhou.LiftLog:hitch] dial drags=3 seconds=5.40 iterations=110 busy=4260ms hitches=8 hitchRatio=757.7ms/s maxBusy=1061.3ms steps=12 stepAvg=22.36ms stepMax=89.87ms
+15:14:27.890 Df LiftLog[11744:38aff9] [com.aaronhou.LiftLog:hitch] dial drags=4 seconds=7.15 iterations=129 busy=5239ms hitches=10 hitchRatio=702.5ms/s maxBusy=1061.3ms steps=16 stepAvg=20.30ms stepMax=89.87ms
+15:14:33.008 Df LiftLog[11744:38aff9] [com.aaronhou.LiftLog:hitch] dial drags=5 seconds=9.01 iterations=152 busy=6973ms hitches=14 hitchRatio=740.2ms/s maxBusy=1061.3ms steps=20 stepAvg=19.76ms stepMax=89.87ms
+15:14:37.332 Df LiftLog[11744:38aff9] [com.aaronhou.LiftLog:hitch] dial drags=6 seconds=10.78 iterations=169 busy=7963ms hitches=15 hitchRatio=707.8ms/s maxBusy=1061.3ms steps=24 stepAvg=19.71ms stepMax=89.87ms
+
+# 卡頓的原因（暫時的計時，同一個測試再跑一次，量完拿掉）：6 次拖動期間主執行緒上的處理
+# 訓練畫面每一格都重算三個動作（List 的每一段：每一組的上一次和預填、建議重量）
+section 臥推          65 次  平均  9.60 ms  最長  40.11 ms
+section 輔助引體向上    46 次  平均  5.43 ms  最長   6.01 ms
+section 跑步機        46 次  平均 12.44 ms  最長  38.45 ms
+# 每格存檔觸發 ModelContext.didSave：0.15～0.3 秒後在主執行緒重算（拖動一停下來就跑）
+stats（StatsCache 全部歷史）   7 次  平均 336.14 ms  最長 387.27 ms
+snapshot（小工具快照）         7 次  平均 320.68 ms  最長 461.59 ms
+liveActivity（即時動態）       6 次  平均  31.24 ms  最長 110.05 ms

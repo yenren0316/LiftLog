@@ -15,7 +15,7 @@ extension WorkoutActivityAttributes.ContentState {
             totalSets: items.reduce(0) { $0 + $1.sets.count },
             restStartDate: rest?.lowerBound, restEndDate: rest?.upperBound
         )
-        if let current = session.currentSet, let exercise = current.item.exercise {
+        if let current = session.nextSet(), let exercise = current.item.exercise {
             // 打勾時會記錄的值：已填的值，沒填用灰字預填（和 WorkoutService.complete 同一份預填值）
             let values = SetLogic.resolved(entered: current.set.values, placeholder: current.set.placeholder)
             state.exerciseName = exercise.name

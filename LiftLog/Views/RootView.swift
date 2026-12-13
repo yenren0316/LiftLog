@@ -224,8 +224,11 @@ struct RootView: View {
             // 開發用：啟動參數 -demoWorkout YES 開一個示範訓練；-demoWorkoutElapsed 3930 把開始時間往前推（即時動態的經過時間）；
             // -demoWorkoutRoles dynamicEffort,pull,cardio 指定三個動作的角色（臥推當 DE 主項，截建議重量用）；
             // -demoWorkoutDayType deUpper 指定日型、-demoWorkoutTitle <名稱> 用自訂的名稱（動態島的日型簡稱，CHANGE_11 V3）
+            // -demoWorkoutNames 棒式,反式划船,雙槓撐,跑步機 換成其他動作（CHANGE_21 §1-3：五種組的面板；用到「棒式」時建立計時型的示範動作）
             if UserDefaults.standard.bool(forKey: "demoWorkout"), active.isEmpty {
-                let names = ["臥推", "輔助引體向上", "跑步機"]
+                let names = UserDefaults.standard.string(forKey: "demoWorkoutNames")?.split(separator: ",").map(String.init)
+                    ?? ["臥推", "輔助引體向上", "跑步機"]
+                DemoData.addTimedExerciseIfNeeded(names: names, in: context)
                 let all = (try? context.fetch(FetchDescriptor<Exercise>())) ?? []
                 let roles = UserDefaults.standard.string(forKey: "demoWorkoutRoles")?
                     .split(separator: ",").compactMap { Role(rawValue: String($0)) }

@@ -41,6 +41,10 @@ final class WorkoutCoordinator {
     var showEmptyFinishNotice = false
     /// 展開訓練中畫面時直接打開「新增動作」（自由選動作）
     var openAddOnExpand = false
+    /// 訓練畫面裡使用者點的動作（CHANGE_21 §1-1，WorkoutFocus）；nil 是跟著「下一組」。放在這裡，縮小再打開時還是同一個
+    var focusedItemID: UUID?
+    /// 面板上點的圓點（那一組）；nil 是「下一組」。完成、更新、取消、刪除之後回到 nil
+    var selectedSetID: UUID?
     /// 歷程的導覽路徑（CHANGE_14 §4）：放在這裡，補登和開發用的參數才能切到歷程、推入那次訓練的摘要頁
     var historyPath = NavigationPath()
     /// 「訓練狀態」浮窗（今天的「本週」卡打開，RootView 呈現；CHANGE_10 §3、CHANGE_13 §2-2）

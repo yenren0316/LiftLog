@@ -13,11 +13,20 @@ nonisolated enum WeightDial {
         Int((-translation / spacing).rounded())
     }
 
-    /// 從 start 走 steps 格：先對齊格子（42.6 kg、每格 2.5 → 42.5），再限制在範圍內。steps 為 0 時不改（不對齊）
+    /// 從 start 走 steps 格，限制在範圍內。steps 為 0 時不改（不對齊）。
+    /// start 不在格子上時（直接輸入的 31.8，CHANGE_21 §5-2），第一格走到那個方向最近的格子：每格 2.5，＋ 是 32.5、− 是 30
     static func value(start: Double, steps: Int, step: Double, range: ClosedRange<Double>) -> Double {
         guard steps != 0, step > 0 else { return start }
-        let snapped = (start / step).rounded() * step + Double(steps) * step
-        return min(max(snapped, range.lowerBound), range.upperBound)
+        let position = start / step
+        let index: Double
+        if abs(position - position.rounded()) < 1e-6 {
+            index = position.rounded() + Double(steps)
+        } else if steps > 0 {
+            index = position.rounded(.up) + Double(steps - 1)
+        } else {
+            index = position.rounded(.down) + Double(steps + 1)
+        }
+        return min(max(index * step, range.lowerBound), range.upperBound)
     }
 
     /// 可以轉到的範圍（目前的單位）：可以記負數的動作（輔助引體向上）往下到 −200，其他不小於 0
@@ -30,12 +39,13 @@ nonisolated enum WeightDial {
         step * (step < 2 ? 5 : 4)
     }
 
-    /// 刻度：中心那一格（value 對齊格子）往兩邊各 count 格，不超出範圍。offset 是距離中心第幾格
-    static func ticks(around value: Double, step: Double, count: Int,
-                      range: ClosedRange<Double>) -> [(offset: Int, value: Double, isMajor: Bool)] {
+    /// 刻度：中心那一格（value 對齊格子）往兩邊各 count 格，不超出範圍。offset 是距離中心第幾格；
+    /// major 是長刻度的間隔（nil 時依 majorEvery，CHANGE_21 起秒數、分鐘這些值也用重量尺）
+    static func ticks(around value: Double, step: Double, count: Int, range: ClosedRange<Double>,
+                      major: Double? = nil) -> [(offset: Int, value: Double, isMajor: Bool)] {
         guard step > 0 else { return [] }
         let base = (value / step).rounded() * step
-        let major = majorEvery(step: step)
+        let major = major ?? majorEvery(step: step)
         return (-count...count).compactMap { offset in
             let v = base + Double(offset) * step
             guard range.contains(v) else { return nil }

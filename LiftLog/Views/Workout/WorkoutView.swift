@@ -23,7 +23,7 @@ struct WorkoutView: View {
                           onAutoOpenedAdd: { coordinator.openAddOnExpand = false },
                           onCompleted: {
                               // 打勾之後開始了休息（設定頁沒關掉自動休息、還有下一組）才換成休息畫面
-                              if restTimer.isRunning, session.currentSet != nil { showingRest = true }
+                              if restTimer.isRunning, session.nextSet() != nil { showingRest = true }
                           }) {
                 header
             } footer: {
@@ -54,6 +54,9 @@ struct WorkoutView: View {
             .task {
                 let seconds = UserDefaults.standard.integer(forKey: "demoRest")
                 if seconds > 0, !restTimer.isRunning { restTimer.start(seconds: seconds) }
+                // 開發用：-measureDial YES 先量 2 秒不動時的畫面間隔（對照組，CHANGE_21 §5-3）
+                try? await Task.sleep(for: .seconds(0.5))
+                await HitchMeter.shared.calibrate()
             }
             #endif
             .navigationBarTitleDisplayMode(.inline)

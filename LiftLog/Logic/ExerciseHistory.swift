@@ -148,10 +148,12 @@ extension SetRecord {
 }
 
 extension WorkoutSession {
-    /// 目前的組（即時動態的「下一組」）：依動作順序，第一個還沒打勾的組；全部打勾時為 nil
-    var currentSet: (item: SessionExercise, set: SetRecord, index: Int)? {
-        let items = orderedItems.filter { $0.exercise != nil }
-        guard let position = SetLogic.currentSet(items.map { $0.orderedSets.map(\.isCompleted) }) else { return nil }
+    /// 下一組：依動作順序，第一個還沒打勾的組；全部打勾時為 nil。全 App 只有這一個函式（CHANGE_21 S1）：
+    /// 即時動態的「下一組」和「完成這組」、完成一組後要不要開始休息、休息畫面的「下一組」、訓練畫面的面板都用它。
+    /// item 有值時只看那個動作（訓練畫面裡使用者點了別的動作，面板是那個動作的下一組）
+    func nextSet(in item: SessionExercise? = nil) -> (item: SessionExercise, set: SetRecord, index: Int)? {
+        let items = item.map { [$0] } ?? orderedItems.filter { $0.exercise != nil }
+        guard let position = SetLogic.nextSet(items.map { $0.orderedSets.map(\.isCompleted) }) else { return nil }
         let item = items[position.item]
         return (item, item.orderedSets[position.set], position.set)
     }

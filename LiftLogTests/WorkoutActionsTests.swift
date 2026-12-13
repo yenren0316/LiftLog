@@ -449,4 +449,34 @@ struct WorkoutActionsTests {
         #expect(meHints[0].previous?.weightKg == 40 && meHints[0].previousRole == .push)
         #expect(meHints.allSatisfy { $0.placeholder?.weightKg == nil && $0.placeholder?.reps == nil })
     }
+
+    /// CHANGE_21 §1-2：圓點後面的「＋」沿用前一組（有輸入用輸入，沒輸入用灰字預填）；取消完成保留數字；更新不改打勾
+    @Test func addSetCopyingLastUncompleteAndUpdate() throws {
+        let context = try makeContext()
+        let bench = Exercise(name: "臥推", category: .horizontalPush, equipment: .barbell)
+        context.insert(bench)
+        history(bench, sets: [(40, 5), (42.6, 5)], daysAgo: 3, in: context)
+        let session = WorkoutActions.start(with: [bench], in: context)
+        let item = session.orderedItems[0]
+        // 第 2 組只改了次數：重量沿用灰字預填（上一次第 2 組 42.6）
+        item.orderedSets[1].reps = 3
+        let added = WorkoutActions.addSet(to: item, copyingLast: true, in: context)
+        #expect(item.orderedSets.count == 3 && item.orderedSets.last === added)
+        #expect(added.weightKg == 42.6 && added.reps == 3 && added.kind == .normal && !added.isCompleted)
+        // 表格的「新增一組」不帶值
+        let empty = WorkoutActions.addSet(to: item, in: context)
+        #expect(empty.weightKg == nil && empty.reps == nil)
+
+        let first = item.orderedSets[0]
+        #expect(WorkoutActions.complete(first, placeholder: first.placeholder, in: context))
+        let completedAt = first.completedAt
+        #expect(first.isCompleted && first.weightKg == 40)
+        // 更新：只改數字，打勾和完成時間不變
+        WorkoutActions.update(first, to: SetValues(weightKg: 45, reps: 6), in: context)
+        #expect(first.isCompleted && first.completedAt == completedAt && first.weightKg == 45 && first.reps == 6)
+        // 取消完成：數字保留
+        WorkoutActions.uncomplete(first, in: context)
+        #expect(!first.isCompleted && first.completedAt == nil && first.weightKg == 45 && first.reps == 6)
+        #expect(session.nextSet()?.set === first)
+    }
 }

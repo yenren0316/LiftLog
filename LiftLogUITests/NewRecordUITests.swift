@@ -10,15 +10,20 @@ final class NewRecordUITests: XCTestCase {
         app.launchWithoutActiveWorkout(["-demoData", "YES", "-demoWorkout", "YES"])
         XCTAssertTrue(app.buttons["縮小"].firstMatch.waitForExistence(timeout: 15))
         try await Task.sleep(for: .seconds(1.5))
-        // 臥推第 1 組：200 kg × 3（估算 1RM 220 kg，高於以前所有的紀錄），打勾
-        let weight = app.textFields["臥推-1-weight"], reps = app.textFields["臥推-1-reps"]
+        // 臥推第 1 組：200 kg × 3（估算 1RM 220 kg，高於以前所有的紀錄），在面板直接輸入（CHANGE_21 §5-2）後完成
+        let weight = app.textFields["panel-weight"], reps = app.textFields["panel-reps"]
         XCTAssertTrue(weight.waitForExistence(timeout: 5))
         weight.tap()
         weight.typeText("200")
         reps.tap()
         reps.typeText("3")
-        app.buttons["臥推-1-check"].tap()
+        let complete = app.buttons["completeCurrentSet"]
+        XCTAssertTrue(complete.label.contains("200 kg × 3"), complete.label)
+        complete.tap()
         allowNotificationsIfAsked()
+        // 休息畫面：回到訓練內容
+        let back = app.buttons["restBack"]
+        if back.waitForExistence(timeout: 5) { back.tap() }
         try await Task.sleep(for: .seconds(0.5))
         // 完成：其他沒打勾的組刪掉
         app.navigationBars.buttons["完成"].firstMatch.tap()

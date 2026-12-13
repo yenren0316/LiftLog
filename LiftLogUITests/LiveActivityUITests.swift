@@ -70,9 +70,8 @@ final class LiveActivityUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchWithoutActiveWorkout(["-demoData", "YES", "-demoWorkout", "YES"] + extra)
         XCTAssertTrue(app.buttons["縮小"].waitForExistence(timeout: 15))
-        let check = app.buttons["臥推-1-check"]
-        XCTAssertTrue(check.waitForExistence(timeout: 5))
-        XCTAssertEqual(check.value as? String, "未完成")
+        // CHANGE_21 §1：沒有表格，面板的圓點
+        XCTAssertTrue(dot(app, "第 1 組", "目前這組").waitForExistence(timeout: 5), "臥推第 1 組還沒做")
         // 即時動態建立後才回主畫面
         try await Task.sleep(for: .seconds(2))
         return app
@@ -123,20 +122,27 @@ final class LiveActivityUITests: XCTestCase {
             XCTAssertTrue(bar.waitForExistence(timeout: 10))
             bar.tap()
         }
-        // 休息倒數在最上面、表格在「目前這組」下面（CHANGE_20 §3）：捲到第 2 組（第 1 組就在它上面）
-        let first = app.buttons["臥推-1-check"], second = app.buttons["臥推-2-check"]
+        // 休息畫面打開著時先回到訓練內容；面板的圓點：第 1 組完成、第 2 組是下一組（CHANGE_21 §1：沒有表格）
+        let back = app.buttons["restBack"]
+        if back.waitForExistence(timeout: 3) {
+            attachScreenshot(relaunch ? "app_after_closed_rest" : "app_after_island_rest")
+            back.tap()
+        }
         XCTAssertTrue(app.descendants(matching: .any)["currentSetPanel"].firstMatch.waitForExistence(timeout: 10))
         try await Task.sleep(for: .seconds(1))
-        app.scrollIntoView(second)
-        XCTAssertTrue(first.waitForExistence(timeout: 5) && second.exists)
         attachScreenshot(relaunch ? "app_after_closed" : "app_after_island")
-        XCTAssertEqual(first.value as? String, "已完成", "鎖定畫面完成的組沒有反映在訓練畫面")
-        XCTAssertEqual(app.buttons["臥推-2-check"].value as? String, "未完成", "只應該完成一組")
+        XCTAssertTrue(dot(app, "第 1 組", "已完成").exists, "鎖定畫面完成的組沒有反映在訓練畫面")
+        XCTAssertTrue(dot(app, "第 2 組", "目前這組").exists, "只應該完成一組，下一組是第 2 組")
         XCTAssertTrue(app.staticTexts["restCountdown"].waitForExistence(timeout: 3), "休息倒數沒有反映在訓練畫面")
 
         app.terminate()
         app.launchArguments = ["-discardActive", "YES"]
         app.launch()
         try await Task.sleep(for: .seconds(3))
+    }
+
+    /// 面板的進度圓點（label「第 1 組」、value「已完成／目前這組／還沒做」）
+    private func dot(_ app: XCUIApplication, _ label: String, _ value: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND value == %@", label, value)).firstMatch
     }
 }

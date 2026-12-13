@@ -135,6 +135,31 @@ enum DemoData {
         defaults.set(true, forKey: addedKey)
     }
 
+    /// 計時型的示範動作（seed 裡沒有計時型的動作）：-demoWorkoutNames 裡有它時才建立（CHANGE_21 §1-3，V3 截圖）
+    static let timedName = "棒式"
+
+    /// 開發用：-demoWorkoutNames 用到「棒式」時建立這個計時型的動作（核心、自重器材），
+    /// 並在 3 天前的示範訓練裡補三組 45 秒（「上一次」和灰字預填用；不新增訓練，訓練次數不變）。已經有就不動
+    static func addTimedExerciseIfNeeded(names: [String], in context: ModelContext) {
+        guard names.contains(timedName) else { return }
+        let exercises = (try? context.fetch(FetchDescriptor<Exercise>())) ?? []
+        guard !exercises.contains(where: { $0.name == timedName }) else { return }
+        let plank = Exercise(name: timedName, category: .core, equipment: .bodyweight, logType: .timed)
+        context.insert(plank)
+        let calendar = Calendar.current
+        let sessions = (try? context.fetch(FetchDescriptor<WorkoutSession>(predicate: #Predicate { $0.endedAt != nil }))) ?? []
+        if let day = calendar.date(byAdding: .day, value: -3, to: calendar.startOfDay(for: .now)),
+           let session = sessions.first(where: { calendar.isDate($0.startedAt, inSameDayAs: day) }) {
+            let item = SessionExercise(session: session, exercise: plank, order: session.items.count, role: .core)
+            context.insert(item)
+            for index in 0..<3 {
+                context.insert(SetRecord(sessionExercise: item, order: index, seconds: 45, isCompleted: true,
+                                         completedAt: session.endedAt))
+            }
+        }
+        try? context.save()
+    }
+
     static let deletableTitle = "刪除測試"
 
     static func addDeletableIfRequested(in context: ModelContext, defaults: UserDefaults = .standard, now: Date = .now) {

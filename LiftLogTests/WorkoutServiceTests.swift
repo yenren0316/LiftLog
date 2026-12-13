@@ -61,31 +61,49 @@ struct WorkoutServiceTests {
 
     // MARK: - 目前的組
 
-    @Test func currentSetCrossesExercises() {
-        let position = SetLogic.currentSet([[true, true], [true, false, false]])
+    @Test func nextSetCrossesExercises() {
+        let position = SetLogic.nextSet([[true, true], [true, false, false]])
         #expect(position?.item == 1 && position?.set == 1)
         // 沒有組的動作跳過
-        let skipEmpty = SetLogic.currentSet([[], [false]])
+        let skipEmpty = SetLogic.nextSet([[], [false]])
         #expect(skipEmpty?.item == 1 && skipEmpty?.set == 0)
         // 前面的動作有漏掉的組，先回到那一組
-        let gap = SetLogic.currentSet([[true, false], [true]])
+        let gap = SetLogic.nextSet([[true, false], [true]])
         #expect(gap?.item == 0 && gap?.set == 1)
     }
 
     @Test func allCompletedHasNoCurrentSet() {
-        #expect(SetLogic.currentSet([[true, true], [true]]) == nil)
-        #expect(SetLogic.currentSet([]) == nil)
+        #expect(SetLogic.nextSet([[true, true], [true]]) == nil)
+        #expect(SetLogic.nextSet([]) == nil)
     }
 
     @Test func sessionCurrentSetMovesToTheNextExercise() throws {
         let f = try makeFixture()
-        let current = try #require(f.session.currentSet)
+        let current = try #require(f.session.nextSet())
         #expect(current.item.exercise === f.bench && current.index == 0)
         for set in f.session.orderedItems[0].orderedSets { set.isCompleted = true }
-        let next = try #require(f.session.currentSet)
+        let next = try #require(f.session.nextSet())
         #expect(next.item.exercise === f.pulldown && next.index == 0)
         for set in f.session.orderedItems[1].orderedSets { set.isCompleted = true }
-        #expect(f.session.currentSet == nil)
+        #expect(f.session.nextSet() == nil)
+    }
+
+    /// CHANGE_21 §1-1：訓練畫面的目前動作（沒點過時）和即時動態的「完成這組」是同一組：做完臥推，兩邊都切到滑輪下拉
+    @Test func focusFollowsTheSameNextSetAsTheLiveActivity() throws {
+        let f = try makeFixture()
+        func focused() -> UUID? {
+            let items = f.session.orderedItems.map { WorkoutFocus.Item(id: $0.id, completed: $0.orderedSets.map(\.isCompleted)) }
+            return WorkoutFocus.focused(chosen: nil, items: items, lastCompleted: nil)
+        }
+        for _ in 0..<2 {
+            let state = WorkoutActivityState.make(session: f.session, rest: nil, unit: .kg)
+            let next = try #require(f.session.nextSet())
+            #expect(state.setID == next.set.id.uuidString)
+            #expect(focused() == next.item.id)
+            #expect(pressComplete(f) == .completed)
+        }
+        #expect(focused() == f.session.orderedItems[1].id)
+        #expect(f.session.nextSet()?.item.exercise === f.pulldown)
     }
 
     // MARK: - 完成這組
@@ -104,7 +122,7 @@ struct WorkoutServiceTests {
         // 第二次完成第二組
         #expect(pressComplete(f) == .completed)
         #expect(f.session.orderedItems[0].orderedSets[1].isCompleted)
-        #expect(f.session.currentSet?.item.exercise === f.pulldown)
+        #expect(f.session.nextSet()?.item.exercise === f.pulldown)
     }
 
     @Test func completeUsesTheExercisesOwnRestSeconds() throws {

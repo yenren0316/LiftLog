@@ -1,21 +1,6 @@
 import SwiftUI
 import UIKit
 
-enum SetField: Int, CaseIterable {
-    case weight, reps, seconds, incline, speed, minutes
-
-    static func fields(for logType: LogType) -> [SetField] {
-        switch logType {
-        case .weight, .assisted: [.weight, .reps]
-        case .bodyweight: [.reps, .weight]
-        case .timed: [.seconds, .weight]
-        case .cardio: [.incline, .speed, .minutes]
-        }
-    }
-
-    var isDecimal: Bool { self != .reps && self != .seconds }
-}
-
 struct FieldID: Hashable {
     var set: UUID
     var field: SetField

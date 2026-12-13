@@ -24,6 +24,10 @@ struct WeightDialTests {
         #expect(WeightDial.value(start: 42.6, steps: 1, step: 2.5, range: range) == 45)
         // 沒有走：不改（不會因為碰到轉盤就把 42.6 改成 42.5）
         #expect(WeightDial.value(start: 42.6, steps: 0, step: 2.5, range: range) == 42.6)
+        // 不在格子上：第一格走到那個方向最近的格子（CHANGE_21 §5-2）
+        #expect(WeightDial.value(start: 42.6, steps: -1, step: 2.5, range: range) == 42.5)
+        #expect(WeightDial.value(start: 31.8, steps: 2, step: 2.5, range: range) == 35)
+        #expect(WeightDial.value(start: 31.8, steps: -2, step: 2.5, range: range) == 27.5)
         // 不小於 0
         #expect(WeightDial.value(start: 2.5, steps: -3, step: 2.5, range: range) == 0)
         // 可以記負數的動作（輔助引體向上）
@@ -62,7 +66,7 @@ struct WeightDialTests {
             let service = WorkoutService(context: context, restTimer: RestTimer(defaults: defaults, notifications: SilentNotifications()),
                                          defaults: defaults)
             let workout = WorkoutActions.start(with: [bench], roles: [.dynamicEffort], in: context)
-            return (context, service, try #require(workout.currentSet?.set))
+            return (context, service, try #require(workout.nextSet()?.set))
         }
         // 轉盤：從 50 kg 往左拖兩格，次數從 3 加到 5
         let (_, panelService, panelSet) = try session()
