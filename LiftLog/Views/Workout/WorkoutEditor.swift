@@ -21,8 +21,8 @@ struct SetRowInfo: Identifiable {
     var set: SetRecord
     var number: String
     var previous: SetValues?
-    /// 「上一次」來自其他角色時的角色
-    var previousRole: Role?
+    /// 「上一次」那次訓練的日期（CHANGE_21 §3）
+    var previousDate: Date?
     var placeholder: SetValues?
     var id: UUID { self.set.id }
 }
@@ -214,7 +214,7 @@ struct WorkoutEditor<Header: View, Footer: View>: View {
                     set: row.set,
                     number: row.number,
                     previous: row.previous,
-                    previousRole: row.previousRole,
+                    previousDate: row.previousDate,
                     placeholder: row.placeholder,
                     logType: logType,
                     unit: unit,
@@ -362,9 +362,8 @@ struct WorkoutEditor<Header: View, Footer: View>: View {
             number: shown?.row.number ?? "",
             mode: shown?.mode ?? .allDone,
             dots: rows.map { CurrentSetPanel.Dot(id: $0.set.id, label: $0.number, isDone: $0.set.isCompleted, isShown: $0.set === set) },
-            previous: shown?.row.previous.map { previous in
-                SetFormat.short(previous, logType: exercise.logType, unit: unit)
-                    + (shown?.row.previousRole.map { "・\($0.shortTitle)" } ?? "")
+            previous: shown?.row.previous.flatMap { previous in
+                LastTime.text(previous, date: shown?.row.previousDate, logType: exercise.logType, unit: unit, place: .column)
             },
             upNext: next.flatMap { next in
                 next.exercise.map { nextExercise in
@@ -474,7 +473,7 @@ struct WorkoutEditor<Header: View, Footer: View>: View {
         return item.setHints().map { hint in
             if hint.set.kind == .normal { normalCount += 1 }
             return SetRowInfo(set: hint.set, number: hint.set.kind.badge(number: normalCount),
-                              previous: hint.previous, previousRole: hint.previousRole, placeholder: hint.placeholder)
+                              previous: hint.previous, previousDate: hint.previousDate, placeholder: hint.placeholder)
         }
     }
 

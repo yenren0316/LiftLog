@@ -41,7 +41,9 @@ struct FamiliarizationTests {
             let logs = [log(role)]
             #expect(!Prescription.isFamiliarization(role: .maxEffort, logs: logs), "\(role)")
             let advice = SlotAdvice.make(role: .maxEffort, exercise: frontSquat, logs: logs, unit: .kg, step: 2.5, now: now)
-            #expect(advice.line == "逐步加重到當天 3RM・上次 60 kg", "\(role)")
+            // 「上次」後面是那次的日期（CHANGE_21 §6）
+            let day = LastTime.day(now.addingTimeInterval(-5 * 86_400), now: now)
+            #expect(advice.line == "逐步加重到當天 3RM・上次 60 kg・\(day)", "\(role)")
             #expect(NextCard.mainLine(dayType: .meLower, main: frontSquat, logs: logs, unit: .kg, step: 2.5, now: now).text
                     == "主項：前蹲舉・做到 3RM", "\(role)")
         }

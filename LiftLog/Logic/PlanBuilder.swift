@@ -430,7 +430,7 @@ nonisolated struct Rotation {
 /// 某一格選定動作的建議：重量、參數、提示（建立菜單的每一格、「下一次」卡的主項和訓練中畫面共用）
 nonisolated struct SlotAdvice: Equatable, Sendable {
     var prescription: Prescription
-    /// 「建議 32.5 kg（60%）」「上次 60 kg」「用能做得很快的重量」
+    /// 「建議 32.5 kg（60%）」「上次 60 kg・11/30」「用能做得很快的重量」
     var weightText: String?
     /// DE 速度主項的建議重量（kg）；沒有可以計算的紀錄時為 nil
     var speedWeightKg: Double?
@@ -456,12 +456,12 @@ nonisolated struct SlotAdvice: Equatable, Sendable {
         guard let last = logs.first(where: { $0.sets.contains(where: \.isCompleted) }) else {
             return SlotAdvice(prescription: prescription)
         }
-        let done = last.sets.filter { $0.isCompleted && $0.kind != .warmup }
-        if exercise.logType == .cardio {
-            return SlotAdvice(prescription: prescription, weightText: done.last.map { "上次 \(SetFormat.cardio($0))" })
+        // 「上次 25 kg・11/30」「上次 8 下・昨天」「上次 30 分鐘・11/30」（CHANGE_21 §6，寫法是 LastTime）
+        let done = last.sets.filter(\.isCompleted)
+        let text = LastTime.representative(done, logType: exercise.logType).flatMap {
+            LastTime.text($0, date: last.date, logType: exercise.logType, unit: unit, place: .line, now: now)
         }
-        guard let heaviest = done.compactMap(\.weightKg).max() else { return SlotAdvice(prescription: prescription) }
-        return SlotAdvice(prescription: prescription, weightText: "上次 \(unit.formatWithUnit(kg: heaviest))")
+        return SlotAdvice(prescription: prescription, weightText: text)
     }
 }
 

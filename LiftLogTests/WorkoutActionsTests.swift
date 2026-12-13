@@ -386,7 +386,8 @@ struct WorkoutActionsTests {
         #expect(WorkoutActions.filledIncompleteSets(in: active).isEmpty)
     }
 
-    /// CHANGE_10 §0-6：「上一次」同角色優先；同角色沒有紀錄時，用任何角色最近的一次並標出角色
+    /// CHANGE_10 §0-6：「上一次」同角色優先；同角色沒有紀錄時，用任何角色最近的一次。
+    /// 後面的小字是那次的日期（CHANGE_21 §3；CHANGE_10 §0-6 起是角色），選哪一筆的規則不變
     @Test func previousColumnPrefersTheSameRole() throws {
         let context = try makeContext()
         let squat = Exercise(name: "深蹲", category: .kneeDominant, tags: [.main], equipment: .barbell)
@@ -404,13 +405,14 @@ struct WorkoutActionsTests {
         record(.maxEffort, [(100, 3)], daysAgo: 10)
         record(.lowerAssist, [(60, 10)], daysAgo: 6)
 
-        // DE 主項沒有 DE 紀錄：「上一次」是最近一次（下肢輔助 60 × 10），標出角色；
+        // DE 主項沒有 DE 紀錄：「上一次」是最近一次（6 天前下肢輔助 60 × 10），小字是那次的日期；
         // 灰字預填是建議重量（強度換算表 60%：估算 1RM 110 → 65），不拿其他角色的紀錄
         let de = WorkoutActions.start(with: [squat], roles: [.dynamicEffort], in: context)
         let hints = de.orderedItems[0].setHints()
         #expect(hints.count == 8)
-        #expect(hints[0].previous?.weightKg == 60 && hints[0].previous?.reps == 10 && hints[0].previousRole == .lowerAssist)
-        #expect(hints.dropFirst().allSatisfy { $0.previous == nil && $0.previousRole == nil })
+        #expect(hints[0].previous?.weightKg == 60 && hints[0].previous?.reps == 10)
+        #expect(hints[0].previousDate.map { Calendar.current.isDate($0, inSameDayAs: .now.addingTimeInterval(-6 * 86_400)) } == true)
+        #expect(hints.dropFirst().allSatisfy { $0.previous == nil && $0.previousDate == nil })
         let expected = IntensityTable.weightKg(percent: 60, base1RMKg: 110, unit: .current,
                                                step: RoundingSteps.step(equipment: .barbell, unit: .current))
         #expect(hints.allSatisfy { $0.placeholder?.weightKg == expected && $0.placeholder?.reps == 2 })
@@ -430,9 +432,8 @@ struct WorkoutActionsTests {
         #expect(squat.lastSets(role: .dynamicEffort).map(\.weightKg) == [60, 60])
         #expect(squat.lastSets(role: .maxEffort).map(\.weightKg) == [100])
         #expect(squat.previousItem(role: .pull)?.otherRole == .dynamicEffort)
-        #expect(Role.maxEffort.shortTitle == "ME" && Role.dynamicEffort.shortTitle == "DE" && Role.push.shortTitle == "推")
 
-        // ME 主項只有其他角色的紀錄時：「上一次」照樣顯示（標出角色），但不拿來預填、也不決定組數
+        // ME 主項只有其他角色的紀錄時：「上一次」照樣顯示（帶日期），但不拿來預填、也不決定組數
         let bench = Exercise(name: "臥推", category: .horizontalPush, tags: [.main], equipment: .barbell)
         context.insert(bench)
         let date = Date.now.addingTimeInterval(-2 * 86_400)
@@ -446,7 +447,7 @@ struct WorkoutActionsTests {
         let meBench = WorkoutActions.start(with: [bench], roles: [.maxEffort], in: context)
         let meHints = meBench.orderedItems[0].setHints()
         #expect(meHints.count == Prescription.of(role: .maxEffort, name: "臥推", tags: [.main]).setCount)
-        #expect(meHints[0].previous?.weightKg == 40 && meHints[0].previousRole == .push)
+        #expect(meHints[0].previous?.weightKg == 40 && meHints[0].previousDate == date)
         #expect(meHints.allSatisfy { $0.placeholder?.weightKg == nil && $0.placeholder?.reps == nil })
     }
 

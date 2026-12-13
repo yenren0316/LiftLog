@@ -27,8 +27,9 @@ struct LogTypeAndUnitTests {
         #expect(SetFormat.compact(weighted, logType: .bodyweight) == "+10 kg × 8 下")
         let hang = Array(repeating: done(SetValues(seconds: 45)), count: 2)
         #expect(SetFormat.compact(hang, logType: .timed) == "45 秒 × 2 組")
-        #expect(SetFormat.short(SetValues(weightKg: 24, seconds: 60), logType: .timed) == "60″ (+24)")
-        #expect(SetFormat.short(SetValues(reps: 12), logType: .bodyweight) == "12")
+        // 「上一次」欄（CHANGE_21 §6 起是 LastTime）
+        #expect(LastTime.value(SetValues(weightKg: 24, seconds: 60), logType: .timed, unit: .kg, place: .column) == "+24 × 60 秒")
+        #expect(LastTime.value(SetValues(reps: 12), logType: .bodyweight, unit: .kg, place: .column) == "12 下")
     }
 
     // MARK: kg ↔ lbs

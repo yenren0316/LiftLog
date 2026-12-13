@@ -151,34 +151,6 @@ nonisolated enum SetFormat {
         return parts.isEmpty ? "—" : parts.joined(separator: "・")
     }
 
-    /// 「上一次」欄的短格式：60 × 5、12 (+10)、45″ (+20)
-    static func short(_ s: SetValues, logType: LogType, unit: WeightUnit = .kg) -> String {
-        let w = s.weightKg.map { unit.format(kg: $0) }
-        switch logType {
-        case .cardio:
-            // 欄位窄，只放數字：12%·4.0·30′
-            var parts: [String] = []
-            if let incline = s.incline { parts.append("\(Units.number(incline))%") }
-            if let speed = s.speed { parts.append(speed.formatted(.number.precision(.fractionLength(1)))) }
-            if let minutes = s.minutes { parts.append("\(Units.number(minutes))′") }
-            return parts.isEmpty ? "—" : parts.joined(separator: "·")
-        case .bodyweight:
-            guard let r = s.reps else { return "—" }
-            return w.map { "\(r) (+\($0))" } ?? String(r)
-        case .timed:
-            guard let sec = s.seconds else { return "—" }
-            return "\(Units.number(sec))″" + (w.map { " (+\($0))" } ?? "")
-        case .weight, .assisted:
-            let r = s.reps.map(String.init)
-            switch (w, r) {
-            case let (w?, r?): return "\(w) × \(r)"
-            case let (w?, nil): return w
-            case let (nil, r?): return "\(r) 下"
-            default: return "—"
-            }
-        }
-    }
-
     /// 一組會記錄的值（CHANGE_16 §1，即時動態的「下一組」）：欄位的順序和名稱跟訓練畫面一樣
     /// （kg｜次、輔助 kg｜次、次｜負重、秒｜負重、坡度｜速度｜分鐘），重量的寫法和摘要（compact）同一個函式。
     /// 「32.5 kg × 3」「-20 kg × 5」「輔助 19 kg × 5」「12 下」「+10 kg × 12」「45 秒」「+24 kg × 60 秒」

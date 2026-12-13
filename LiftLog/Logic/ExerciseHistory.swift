@@ -109,15 +109,15 @@ extension Exercise {
 nonisolated struct SetHint {
     var set: SetRecord
     var previous: SetValues?
-    /// 「上一次」來自其他角色時，那次的角色（「40×3・ME」）；同角色為 nil
-    var previousRole: Role? = nil
+    /// 「上一次」那次訓練的日期（CHANGE_21 §3：「42.6 × 3・11/30」；CHANGE_10 §0-6 起是其他角色時的角色）
+    var previousDate: Date? = nil
     var placeholder: SetValues?
 }
 
 extension SessionExercise {
     /// 依組的順序算出每一組的「上一次」和預填值（訓練中畫面和即時動態共用）。
     /// DE 速度主項有建議重量時（CHANGE_10 §0-5），每一組都灰字預填建議重量和固定次數（輸入過的組往下沿用）
-    /// 「上一次」同角色優先，沒有就用其他角色最近的一次並標出角色（CHANGE_10 §0-6）
+    /// 「上一次」同角色優先，沒有就用其他角色最近的一次（CHANGE_10 §0-6）；後面的小字是那次的日期（CHANGE_21 §3）
     func setHints() -> [SetHint] {
         let found = exercise?.previousItem(excluding: session, role: role)
         let last = found?.item.completedSets.map(\.values) ?? []
@@ -134,7 +134,7 @@ extension SessionExercise {
             let placeholder = SetLogic.placeholder(previous: SetLogic.previous(at: index, lastSets: prefillFrom),
                                                    priorInSession: prior)
             prior = SetLogic.resolved(entered: set.values, placeholder: placeholder)
-            return SetHint(set: set, previous: previous, previousRole: previous == nil ? nil : found?.otherRole,
+            return SetHint(set: set, previous: previous, previousDate: previous == nil ? nil : found?.item.session?.startedAt,
                            placeholder: placeholder)
         }
     }

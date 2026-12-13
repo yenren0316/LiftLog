@@ -19,7 +19,8 @@ struct SetRow: View {
     let number: String
     let previous: SetValues?
     /// 「上一次」來自其他角色時，後面加小字的角色（「40×3・ME」）
-    var previousRole: Role? = nil
+    /// 「上一次」那次訓練的日期（CHANGE_21 §3）
+    var previousDate: Date? = nil
     let placeholder: SetValues?
     let logType: LogType
     let unit: WeightUnit
@@ -36,11 +37,11 @@ struct SetRow: View {
 
     @State private var shakes = 0
 
+    /// 「42.6 × 3・11/30」：日期是小字（CHANGE_21 §3，寫法是 LastTime）
     private var previousText: Text {
-        guard let previous else { return Text("—") }
-        let value = SetFormat.short(previous, logType: logType, unit: unit)
-        guard let previousRole else { return Text(value) }
-        return Text("\(value)\(Text("・\(previousRole.shortTitle)").font(.caption2))")
+        guard let previous, let value = LastTime.value(previous, logType: logType, unit: unit, place: .column) else { return Text("—") }
+        guard let previousDate else { return Text(value) }
+        return Text("\(value)\(Text("・\(LastTime.day(previousDate))").font(.caption2))")
     }
 
     var body: some View {
