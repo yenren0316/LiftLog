@@ -3,17 +3,31 @@ import SwiftData
 import Testing
 @testable import LiftLog
 
-/// CHANGE_19 §3：訓練畫面「目前這組」的重量轉盤。每一格是設定頁的進位（槓鈴 2.5 kg），往左拖加重、不小於 0；
-/// 用轉盤和次數改值再按「完成第 N 組」，結果和在表格輸入再打勾一樣（同一個 WorkoutService.complete）
+/// CHANGE_19 §3、CHANGE_21 §5-3：訓練畫面「目前這組」的重量尺。每一格是動作的每格重量（預設是設定頁的進位，槓鈴 2.5 kg），
+/// 往左捲加重、不小於 0；用重量尺和次數改值再按「完成第 N 組」，結果和在表格輸入再打勾一樣（同一個 WorkoutService.complete）
 @MainActor
 struct WeightDialTests {
-    @Test func dragDistanceBecomesSteps() {
-        // 往左拖（負的位移）是加重；過了半格才算一格
-        #expect(WeightDial.steps(translation: -14) == 1)
-        #expect(WeightDial.steps(translation: -7) == 1)
-        #expect(WeightDial.steps(translation: -6) == 0)
-        #expect(WeightDial.steps(translation: 30) == -2)
-        #expect(WeightDial.steps(translation: 0) == 0)
+    /// CHANGE_21 §5-3：捲動的位置換成中間那一格（第 k 格是 k × 一格）
+    @Test func scrollOffsetBecomesTheCenteredTick() {
+        let indices = WeightDial.indices(step: 2.5, range: WeightDial.range(allowsNegative: false))
+        #expect(indices == 0...399)
+        // 第一格在中間時位移是 −留白；往左捲（位移變大）是加重，過了半格才算下一格
+        #expect(WeightDial.index(offset: -100, leadingInset: 100, first: 0) == 0)
+        #expect(WeightDial.index(offset: -100 + 14, leadingInset: 100, first: 0) == 1)
+        #expect(WeightDial.index(offset: -100 + 6, leadingInset: 100, first: 0) == 0)
+        #expect(WeightDial.index(offset: -100 + 14 * 22, leadingInset: 100, first: 0) == 22)
+        #expect(WeightDial.value(index: 22, step: 2.5) == 55)
+        // 可以記負數：−200 起
+        let negative = WeightDial.indices(step: 2.5, range: WeightDial.range(allowsNegative: true))
+        #expect(negative.lowerBound == -80 && WeightDial.value(index: negative.lowerBound, step: 2.5) == -200)
+        #expect(WeightDial.index(offset: -100, leadingInset: 100, first: -80) == -80)
+        // 0.1 這種格子沒有浮點誤差
+        #expect(WeightDial.value(index: 65, step: 0.1) == 6.5)
+        // 直接輸入的 31.8：尺停在最接近的格子（32.5），範圍外停在兩端
+        #expect(WeightDial.index(nearest: 31.8, step: 2.5, in: indices) == 13)
+        #expect(WeightDial.index(nearest: -5, step: 2.5, in: indices) == 0)
+        // 每格 0.3：範圍的兩端不在格子上時取裡面的格子
+        #expect(WeightDial.indices(step: 0.3, range: 0...1) == 0...3)
     }
 
     @Test func valuesSnapToTheStepAndStayInRange() {
@@ -37,22 +51,11 @@ struct WeightDialTests {
         #expect(WeightDial.value(start: 220.5, steps: 1, step: 5, range: range) == 225)
     }
 
-    @Test func ticksAroundTheValue() {
-        let range = WeightDial.range(allowsNegative: false)
-        let ticks = WeightDial.ticks(around: 50, step: 2.5, count: 4, range: range)
-        #expect(ticks.map(\.value) == [40, 42.5, 45, 47.5, 50, 52.5, 55, 57.5, 60])
-        #expect(ticks.filter(\.isMajor).map(\.value) == [40, 50, 60])
-        #expect(ticks.first { $0.offset == 0 }?.value == 50)
-        // 接近 0：不畫負的刻度
-        #expect(WeightDial.ticks(around: 2.5, step: 2.5, count: 4, range: range).map(\.value).min() == 0)
+    @Test func majorTicks() {
+        #expect((0...8).filter { WeightDial.isMajor(index: $0, step: 2.5, major: 10) } == [0, 4, 8])
+        #expect(WeightDial.isMajor(index: -8, step: 2.5, major: 10))
+        #expect(!WeightDial.isMajor(index: 3, step: 1.25, major: 6.25))
         #expect(WeightDial.majorEvery(step: 2.5) == 10 && WeightDial.majorEvery(step: 1) == 5 && WeightDial.majorEvery(step: 5) == 20)
-    }
-
-    @Test func repsStayBetweenOneAndNinetyNine() {
-        #expect(WeightDial.reps(nil, by: 1) == 1)
-        #expect(WeightDial.reps(5, by: 1) == 6)
-        #expect(WeightDial.reps(1, by: -1) == 1)
-        #expect(WeightDial.reps(99, by: 1) == 99)
     }
 
     /// 轉盤和次數改的是那一組的值；「完成第 N 組」和表格的 ✓ 同一個函式，記下來的一樣
@@ -68,12 +71,13 @@ struct WeightDialTests {
             let workout = WorkoutActions.start(with: [bench], roles: [.dynamicEffort], in: context)
             return (context, service, try #require(workout.nextSet()?.set))
         }
-        // 轉盤：從 50 kg 往左拖兩格，次數從 3 加到 5
+        // 重量尺：從 50 kg 往左捲兩格（停在第 22 格），次數從 3 加到 5
         let (_, panelService, panelSet) = try session()
         let step = RoundingSteps.step(equipment: .barbell, unit: .kg, defaults: UserDefaults(suiteName: "WeightDialTests.steps")!)
-        panelSet.weightKg = WeightDial.value(start: 50, steps: WeightDial.steps(translation: -28), step: step,
-                                             range: WeightDial.range(allowsNegative: false))
-        panelSet.reps = WeightDial.reps(WeightDial.reps(3, by: 1), by: 1)
+        let center = WeightDial.index(nearest: 50, step: step, in: WeightDial.indices(step: step, range: WeightDial.range(allowsNegative: false)))
+        panelSet.weightKg = WeightDial.value(index: center + 2, step: step)
+        let reps = SetPanel.layout(logType: .weight, equipment: .barbell, weightStep: step).secondary[0]
+        panelSet.reps = Int(SetPanel.moved(SetPanel.moved(3, by: 1, field: reps), by: 1, field: reps))
         #expect(panelService.complete(panelSet))
         // 表格：輸入 55 和 5，打勾
         let (_, tableService, tableSet) = try session()

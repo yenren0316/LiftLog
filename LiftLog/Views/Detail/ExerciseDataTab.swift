@@ -215,10 +215,10 @@ private struct IntensityCard: View {
     @State private var base: Base = .estimate
     @State private var manualText = ""
 
-    /// 設定頁的進位（@AppStorage 讓改設定時重畫）
+    /// 這個動作的每格重量（CHANGE_21 §5-1；沒設時是設定頁的進位，@AppStorage 讓改設定時重畫）
     private var step: Double {
         _ = (barbellKg, barbellLbs, otherKg, otherLbs)
-        return RoundingSteps.step(equipment: exercise.equipment, unit: unit)
+        return exercise.weightStep(unit: unit)
     }
 
     /// 基準 1RM（kg）

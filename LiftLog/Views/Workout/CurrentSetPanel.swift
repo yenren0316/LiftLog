@@ -1,6 +1,5 @@
 import SwiftUI
 import UIKit
-import UIKit.UIGestureRecognizerSubclass
 
 /// 「目前這組」（CHANGE_19 §3，CHANGE_21 §1 起是進行中訓練唯一的輸入）：目前的動作卡片裡，一組的大字、重量尺（兩旁 −、＋）、
 /// 其他的值各一列 −、＋，和實體按鈕「完成第 N 組」。上面是這個動作每一組的圓點（CHANGE_20 §3），CHANGE_21 起圓點是導覽：
@@ -62,6 +61,8 @@ struct CurrentSetPanel: View {
     var delete: () -> Void
 
     @State private var confirmingDelete = false
+    /// 捲動重量尺時中間那一格的值（大字跟著它）；停下來才寫進那一組
+    @State private var rulerLive: Double?
 
     private var allowsNegative: Bool { SetLogic.allowsNegativeLoad(logType: logType, equipment: equipment) }
 
@@ -144,7 +145,7 @@ struct CurrentSetPanel: View {
         let field = layout.primary.field
         return HStack(alignment: .lastTextBaseline, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                PanelNumberInput(value: SetPanel.value(field, of: values, unit: unit), field: field, allowsNegative: allowsNegative,
+                PanelNumberInput(value: rulerLive ?? SetPanel.value(field, of: values, unit: unit), field: field, allowsNegative: allowsNegative,
                                  font: .system(size: 60, weight: .heavy, design: .rounded),
                                  label: SetPanel.unitLabel(field, logType: logType, unilateral: unilateral, unit: unit, equipment: equipment),
                                  unit: unit) { setValue(field, $0) }
@@ -173,9 +174,11 @@ struct CurrentSetPanel: View {
         let value = SetPanel.value(field.field, of: values, unit: unit)
         return HStack(spacing: 8) {
             stepButton("minus", label: SetPanel.stepLabel(field, up: false, unit: unit)) { move(field, value, by: -1) }
-            WeightDialView(value: value ?? 0, step: field.step, range: field.range, major: field.majorEvery,
-                           label: Self.rulerLabel(field.field),
-                           spokenValue: { SetPanel.spoken($0, field: field.field, unit: unit) }) { setValue(field.field, $0) }
+            WeightRuler(value: value ?? 0, step: field.step, range: field.range, major: field.majorEvery,
+                        label: Self.rulerLabel(field.field),
+                        spokenValue: { SetPanel.spoken($0, field: field.field, unit: unit) },
+                        onLive: { rulerLive = $0 },
+                        onCommit: { setValue(field.field, $0) })
             stepButton("plus", label: SetPanel.stepLabel(field, up: true, unit: unit)) { move(field, value, by: 1) }
         }
     }
@@ -372,9 +375,12 @@ private struct SetDots: View {
     }
 }
 
-/// 重量尺（CHANGE_19 §3 的重量轉盤）：左右拖曳，刻度跟著手指走，每過一格換一個值（selection 觸覺）；放開後刻度回到格子上。
+/// 重量尺（CHANGE_19 §3 的重量轉盤；CHANGE_21 §5-3 改成系統的捲動視圖）：左右捲動，停下來時對齊格子
+/// （ScrollView＋scrollTargetBehavior＋scrollPosition），每過一格 selection 觸覺。上下的拖曳交給清單（巢狀的捲動視圖，系統的行為）。
+/// 捲動中只更新尺和面板的大字（onLive），停下來才把值寫進那一組（onCommit，一次存檔）：CHANGE_19～20 每過一格就寫一次、存一次檔，
+/// 存檔後統計、小工具快照、即時動態和整個清單都重算，主執行緒忙到掉格（tools/screens/change21/dial_measure_before.txt）。
 /// 中間是強調色的指針。VoiceOver 是可調整的控制（上下滑一次一格）
-struct WeightDialView: View {
+struct WeightRuler: View {
     /// 顯示的單位（重量依設定是 kg 或 lbs；CHANGE_21 起秒數、分鐘、自重的次數也用這把尺）
     var value: Double
     var step: Double
@@ -384,135 +390,129 @@ struct WeightDialView: View {
     /// VoiceOver 的名稱（「重量尺」）和念出來的值
     var label: String
     var spokenValue: (Double) -> String
-    var onChange: (Double) -> Void
+    /// 捲動中中間那一格的值（面板的大字跟著它）；停下來時 nil
+    var onLive: (Double?) -> Void
+    /// 使用者捲動、停下來時那一格的值
+    var onCommit: (Double) -> Void
 
-    @State private var dragStart: Double?
-    @State private var residual: CGFloat = 0
+    /// 中間那一格（scrollPosition 的 id；設它就捲過去）
+    @State private var centered: Int?
+    /// 使用者捲動中中間那一格（觸覺和大字）
+    @State private var live: Int?
+    /// 開始捲動時中間那一格：停下來時還在這一格就不寫（直接輸入的 31.8 碰一下尺不會變成 32.5）
+    @State private var startIndex: Int?
+    @State private var userScrolling = false
 
     var body: some View {
+        let indices = WeightDial.indices(step: step, range: range)
         GeometryReader { geo in
-            let mid = geo.size.width / 2
-            let count = Int(mid / WeightDial.spacing) + 2
-            ZStack(alignment: .topLeading) {
-                ForEach(WeightDial.ticks(around: value, step: step, count: count, range: range, major: major), id: \.offset) { tick in
-                    let x = mid + CGFloat(tick.offset) * WeightDial.spacing
-                    Capsule()
-                        .fill(tick.isMajor ? Theme.textPrimary : Theme.textSecondary.opacity(0.6))
-                        .frame(width: 2, height: tick.isMajor ? 24 : 12)
-                        .position(x: x, y: geo.size.height - 8 - (tick.isMajor ? 12 : 6))
-                    if tick.isMajor {
-                        Text(Units.number(tick.value))
-                            .font(.caption2.monospacedDigit())
-                            .foregroundStyle(Theme.textSecondary)
-                            .fixedSize()
-                            .position(x: x, y: 11)
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: 0) {
+                    ForEach(indices, id: \.self) { index in
+                        RulerTick(value: WeightDial.value(index: index, step: step),
+                                  isMajor: WeightDial.isMajor(index: index, step: step, major: major))
                     }
                 }
+                .scrollTargetLayout()
             }
-            .offset(x: residual)
-            .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
-            .clipped()
-            .overlay {
-                Capsule().fill(Theme.accent).frame(width: 3).padding(.vertical, 5)
+            // 第一格和最後一格也能停在中間
+            .contentMargins(.horizontal, max(0, (geo.size.width - WeightDial.spacing) / 2), for: .scrollContent)
+            .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
+            .scrollPosition(id: $centered, anchor: .center)
+            .scrollIndicators(.hidden)
+            .onScrollGeometryChange(for: Int.self) { geometry in
+                WeightDial.index(offset: geometry.contentOffset.x, leadingInset: geometry.contentInsets.leading, first: indices.lowerBound)
+            } action: { _, index in
+                guard userScrolling else { return }
+                let clamped = min(max(index, indices.lowerBound), indices.upperBound)
+                guard clamped != live else { return }
+                live = clamped
+                #if DEBUG
+                let done = HitchMeter.shared.step()
+                onLive(WeightDial.value(index: clamped, step: step))
+                done()
+                #else
+                onLive(WeightDial.value(index: clamped, step: step))
+                #endif
             }
-        }
-        .frame(height: 52)
-        .background(Theme.background, in: .rect(cornerRadius: 14, style: .continuous))
-        .contentShape(.rect)
-        // 只認左右的拖曳（CHANGE_20 §3）：上下的拖曳交給清單捲動
-        .gesture(
-            HorizontalDragGesture { translation in
-                if dragStart == nil {
-                    dragStart = value
+            .onScrollPhaseChange { _, phase in
+                switch phase {
+                case .interacting:
+                    guard !userScrolling else { return }
+                    userScrolling = true
+                    // 從開始的那一格算起：走到下一格就有第一下觸覺
+                    let start = WeightDial.index(nearest: value, step: step, in: indices)
+                    startIndex = start
+                    live = start
                     dismissKeyboard()
                     #if DEBUG
                     HitchMeter.shared.begin()
                     #endif
-                }
-                let steps = WeightDial.steps(translation: translation)
-                residual = translation + CGFloat(steps) * WeightDial.spacing
-                guard let start = dragStart else { return }
-                let next = WeightDial.value(start: start, steps: steps, step: step, range: range)
-                if steps != 0, next != value {
+                case .idle:
+                    guard userScrolling else { return }
+                    userScrolling = false
                     #if DEBUG
-                    let done = HitchMeter.shared.step()
-                    onChange(next)
-                    done()
-                    #else
-                    onChange(next)
+                    HitchMeter.shared.released()
                     #endif
+                    if let live, live != startIndex { onCommit(WeightDial.value(index: live, step: step)) }
+                    live = nil
+                    startIndex = nil
+                    onLive(nil)
+                    #if DEBUG
+                    // 放開後寫進那一組、存檔之後的重畫和重算（統計、小工具快照、即時動態，存檔後 0.3 秒）也算進去
+                    Task {
+                        try? await Task.sleep(for: .seconds(1))
+                        HitchMeter.shared.end()
+                    }
+                    #endif
+                default:
+                    break
                 }
-            } onEnded: {
-                #if DEBUG
-                // 放開後刻度回到格子上的動畫也算進去
-                Task {
-                    try? await Task.sleep(for: .seconds(0.3))
-                    HitchMeter.shared.end()
-                }
-                #endif
-                dragStart = nil
-                withAnimation(.snappy(duration: 0.2)) { residual = 0 }
             }
-        )
-        .sensoryFeedback(.selection, trigger: value)
+        }
+        .frame(height: 52)
+        .overlay {
+            Capsule().fill(Theme.accent).frame(width: 3).padding(.vertical, 5)
+                .allowsHitTesting(false)
+        }
+        .background(Theme.background, in: .rect(cornerRadius: 14, style: .continuous))
+        .clipShape(.rect(cornerRadius: 14, style: .continuous))
+        .sensoryFeedback(.selection, trigger: live) { old, new in old != nil && new != nil }
+        // 值從外面改了（−／＋、直接輸入、換一組）：尺捲到最接近的格子，值不變
+        .onAppear { centered = WeightDial.index(nearest: value, step: step, in: indices) }
+        .onChange(of: value) {
+            guard !userScrolling else { return }
+            withAnimation(.snappy(duration: 0.2)) { centered = WeightDial.index(nearest: value, step: step, in: indices) }
+        }
+        .onChange(of: step) { centered = WeightDial.index(nearest: value, step: step, in: indices) }
         .accessibilityElement()
         .accessibilityLabel(label)
         .accessibilityValue(spokenValue(value))
         .accessibilityAdjustableAction { direction in
-            onChange(WeightDial.value(start: value, steps: direction == .increment ? 1 : -1, step: step, range: range))
+            onCommit(WeightDial.value(start: value, steps: direction == .increment ? 1 : -1, step: step, range: range))
         }
         .accessibilityIdentifier("ruler")
     }
 }
 
-/// 重量轉盤的拖曳（CHANGE_20 §3）：只認左右。CHANGE_19 用 SwiftUI 的 DragGesture，手指從轉盤上開始往上滑時整個清單捲不動
-/// （和 CHANGE_10 §0-1 圖表的問題一樣）。改成 UIKit 的 pan：手指一開始上下比左右多就失敗，交給清單捲動；
-/// 清單的捲動要等它失敗才開始，左右拖曳時清單不會搶走
-struct HorizontalDragGesture: UIGestureRecognizerRepresentable {
-    /// 左右移動的距離（pt）
-    var onChanged: (CGFloat) -> Void
-    var onEnded: () -> Void
+/// 重量尺的一格：長刻度上面寫數字
+private struct RulerTick: View {
+    var value: Double
+    var isMajor: Bool
 
-    func makeUIGestureRecognizer(context: Context) -> HorizontalPanRecognizer {
-        HorizontalPanRecognizer()
-    }
-
-    func handleUIGestureRecognizerAction(_ recognizer: HorizontalPanRecognizer, context: Context) {
-        switch recognizer.state {
-        case .began, .changed: onChanged(recognizer.translation(in: recognizer.view).x)
-        case .ended, .cancelled: onEnded()
-        default: break
+    var body: some View {
+        VStack(spacing: 0) {
+            Text(isMajor ? Units.number(value) : "")
+                .font(.caption2.monospacedDigit())
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize()
+                .frame(width: WeightDial.spacing, height: 22)
+            Spacer(minLength: 0)
+            Capsule()
+                .fill(isMajor ? Theme.textPrimary : Theme.textSecondary.opacity(0.6))
+                .frame(width: 2, height: isMajor ? 24 : 12)
+                .padding(.bottom, 8)
         }
-    }
-}
-
-/// 只認左右的 pan：還沒開始時手指上下移動比左右多（超過 4 pt）就失敗
-final class HorizontalPanRecognizer: UIPanGestureRecognizer {
-    private var start: CGPoint?
-
-    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
-        super.touchesBegan(touches, with: event)
-        if start == nil { start = touches.first?.location(in: view) }
-    }
-
-    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
-        if state == .possible, let start, let point = touches.first?.location(in: view) {
-            let dx = abs(point.x - start.x), dy = abs(point.y - start.y)
-            if dy > 4, dy > dx {
-                state = .failed
-                return
-            }
-        }
-        super.touchesMoved(touches, with: event)
-    }
-
-    override func reset() {
-        super.reset()
-        start = nil
-    }
-
-    /// 清單（捲動視圖）的 pan 要等這個失敗才開始
-    override func shouldBeRequiredToFail(by other: UIGestureRecognizer) -> Bool {
-        other is UIPanGestureRecognizer && other.view is UIScrollView
+        .frame(width: WeightDial.spacing, height: 52)
     }
 }

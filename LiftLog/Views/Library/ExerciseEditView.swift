@@ -22,7 +22,11 @@ struct ExerciseEditView: View {
     @State private var isArchived = false
     @State private var customRest = false
     @State private var restSeconds = 90
+    /// 每格重量（CHANGE_21 §5-1）：動作自己設的（顯示的單位）；nil 是跟著設定頁的進位（依目前選的器材）
+    @State private var weightStep: Double?
+    @State private var customStep = false
     @State private var loaded = false
+    @AppStorage(WeightUnit.storageKey) private var unit: WeightUnit = .kg
 
     private var trimmedName: String {
         name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -83,6 +87,18 @@ struct ExerciseEditView: View {
                         }
                     }
 
+                    if logType != .cardio {
+                        Section {
+                            WeightStepPicker(current: RoundingSteps.step(equipment: equipment, unit: unit, custom: weightStep), unit: unit) {
+                                weightStep = $0
+                            } custom: { customStep = true }
+                        } header: {
+                            Text("每格重量")
+                        } footer: {
+                            Text("訓練畫面重量尺的一格、−／＋ 一次加減多少；DE 的建議重量和強度換算表也用它進位。沒改時跟著設定頁的進位（槓鈴和其他器材）。")
+                        }
+                    }
+
                     Section {
                         Toggle("自訂休息時間", isOn: $customRest)
                         if customRest {
@@ -127,6 +143,7 @@ struct ExerciseEditView: View {
                 }
             }
             .onAppear(perform: load)
+            .weightStepCustomAlert(isPresented: $customStep, unit: unit) { weightStep = $0 }
         }
     }
 
@@ -153,6 +170,7 @@ struct ExerciseEditView: View {
         logType = exercise.logType
         note = exercise.note
         isArchived = exercise.isArchived
+        weightStep = unit == .kg ? exercise.weightStepKg : exercise.weightStepLbs
         customRest = exercise.restSeconds != nil
         restSeconds = exercise.restSeconds
             ?? Prescription.of(role: exercise.defaultRole, name: exercise.name, tags: exercise.tags).restSeconds
@@ -172,6 +190,8 @@ struct ExerciseEditView: View {
         target.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
         target.isArchived = isArchived
         target.restSeconds = customRest ? restSeconds : nil
+        // 和設定頁的進位一樣時存 nil（之後跟著設定頁走）
+        target.setWeightStep(weightStep, unit: unit)
         try? context.save()
         dismiss()
     }

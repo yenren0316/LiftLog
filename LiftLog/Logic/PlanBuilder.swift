@@ -113,6 +113,14 @@ nonisolated struct PlanExercise: Sendable, Identifiable, Equatable {
     var logType: LogType = .weight
     /// 建議重量的進位依器材（槓鈴或其他）
     var equipment: Equipment = .other
+    /// 動作自己的每格重量（CHANGE_21 §5-1，Exercise.weightStepKg／Lbs）；nil 是跟著設定頁
+    var weightStepKg: Double?
+    var weightStepLbs: Double?
+
+    /// 每格重量（RoundingSteps.step：動作自己的，沒有時是設定頁的進位）
+    func weightStep(unit: WeightUnit) -> Double {
+        RoundingSteps.step(equipment: equipment, unit: unit, custom: unit == .kg ? weightStepKg : weightStepLbs)
+    }
 
     func has(_ tag: ExerciseTag) -> Bool { tags.contains(tag) }
 }
@@ -437,7 +445,7 @@ nonisolated struct SlotAdvice: Equatable, Sendable {
 
     /// DE 速度主項的建議重量是強度換算表的 60% 那一列（CHANGE_10 §0-5）：基準是換算表預設的「估算 1RM」，
     /// 用這個動作所有角色的紀錄（以前只看 ME 紀錄，角色是 CHANGE_06 才有的，舊紀錄的主項沒有 ME 紀錄）；
-    /// 進位用設定頁的值。step 為 nil 時讀設定
+    /// 進位用這個動作的每格重量（CHANGE_21 §5-1）。step 為 nil 時讀動作和設定
     static func make(role: Role, exercise: PlanExercise, logs: [ExerciseLog], unit: WeightUnit,
                      step: Double? = nil, now: Date = .now) -> SlotAdvice {
         // ME 主項是新動作時是熟悉日（CHANGE_18 §3）：建立菜單、「下一次」卡、訓練畫面的處方都從這裡來
@@ -445,7 +453,7 @@ nonisolated struct SlotAdvice: Equatable, Sendable {
                                            familiarization: Prescription.isFamiliarization(role: role, logs: logs))
         if Prescription.isSpeed(role: role, tags: exercise.tags) {
             let sessions = logs.map { SessionSets(sessionID: UUID(), date: $0.date, sets: $0.sets) }
-            let step = step ?? RoundingSteps.step(equipment: exercise.equipment, unit: unit)
+            let step = step ?? exercise.weightStep(unit: unit)
             guard let base = IntensityTable.estimatedBase1RMKg(sessions, now: now),
                   let weight = IntensityTable.weightKg(percent: 60, base1RMKg: base, unit: unit, step: step) else {
                 return SlotAdvice(prescription: prescription, weightText: "用能做得很快的重量")
@@ -486,6 +494,6 @@ nonisolated extension PlanExercise {
         self.init(id: exercise.id, name: exercise.name, category: exercise.category, tags: exercise.tags,
                   isArchived: exercise.isArchived, lastDate: nil,
                   meRotation: exercise.meRotation, deRotation: exercise.deRotation, logType: exercise.logType,
-                  equipment: exercise.equipment)
+                  equipment: exercise.equipment, weightStepKg: exercise.weightStepKg, weightStepLbs: exercise.weightStepLbs)
     }
 }

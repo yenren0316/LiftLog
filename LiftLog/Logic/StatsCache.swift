@@ -217,7 +217,11 @@ final class StatsCache {
         guard observers.isEmpty else { return }
         let center = NotificationCenter.default
         observers.append(center.addObserver(forName: ModelContext.didSave, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.scheduleRecompute() }
+            MainActor.assumeIsolated {
+                // 只改了進行中訓練還沒完成的組的值：統計不會變（CHANGE_21 §5-3）
+                guard !WorkoutActions.isSavingDraftValues else { return }
+                self?.scheduleRecompute()
+            }
         })
         let timeChanges: [(Notification.Name, StatsRefresh.Trigger)] = [
             (.NSCalendarDayChanged, .dayChanged),

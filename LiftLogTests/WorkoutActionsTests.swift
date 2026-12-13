@@ -480,4 +480,30 @@ struct WorkoutActionsTests {
         #expect(!first.isCompleted && first.completedAt == nil && first.weightKg == 45 && first.reps == 6)
         #expect(session.nextSet()?.set === first)
     }
+
+    /// CHANGE_21 §5-3：面板改還沒完成的組的值（重量尺停下來、−／＋、直接輸入）時，存檔通知看得到「只改了草稿的值」，
+    /// 統計和小工具快照不重算；完成一組、更新已完成的組照樣重算。通知在 save() 裡同步送出才成立
+    @Test func draftValueSavesAreMarkedForTheSaveObservers() throws {
+        let context = try makeContext()
+        let bench = Exercise(name: "臥推", category: .horizontalPush, equipment: .barbell)
+        context.insert(bench)
+        let session = WorkoutActions.start(with: [bench], in: context)
+        let first = session.orderedItems[0].orderedSets[0]
+        let seen = SeenFlags()
+        let observer = NotificationCenter.default.addObserver(forName: ModelContext.didSave, object: context, queue: .main) { _ in
+            MainActor.assumeIsolated { seen.values.append(WorkoutActions.isSavingDraftValues) }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+
+        WorkoutActions.update(first, to: SetValues(weightKg: 50, reps: 5), in: context)
+        #expect(WorkoutActions.complete(first, placeholder: nil, in: context))
+        WorkoutActions.update(first, to: SetValues(weightKg: 52.5, reps: 5), in: context)
+        #expect(seen.values == [true, false, false])
+        #expect(!WorkoutActions.isSavingDraftValues)
+    }
+}
+
+@MainActor
+private final class SeenFlags {
+    var values: [Bool] = []
 }

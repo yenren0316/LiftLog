@@ -177,8 +177,17 @@ enum WorkoutActions {
         set.speed = values.speed
         set.minutes = values.minutes
         set.seconds = values.seconds
+        // 進行中的訓練裡還沒完成的組：統計和小工具快照只用已結束的訓練，這次存檔不用重算（CHANGE_21 §5-3）
+        isSavingDraftValues = !set.isCompleted && set.sessionExercise?.session?.isActive == true
+        defer { isSavingDraftValues = false }
         save(context)
     }
+
+    /// 正在存的只是進行中訓練裡還沒完成的組的值（面板的重量尺、−／＋、直接輸入）。
+    /// 統計（StatsCache）和小工具快照（SnapshotWriter）只看已結束的訓練和完成的組，存檔通知時看到它就不重算：
+    /// 每次重算在主執行緒上 0.3 秒以上，重量尺停下來寫進那一組之後畫面會卡住（CHANGE_21 §5-3 的量測）。
+    /// 即時動態照樣更新（它顯示下一組的值）。存檔通知在 save() 裡同步送出，所以只在存檔的這一刻是 true
+    private(set) static var isSavingDraftValues = false
 
     static func delete(_ set: SetRecord, in context: ModelContext) {
         let item = set.sessionExercise

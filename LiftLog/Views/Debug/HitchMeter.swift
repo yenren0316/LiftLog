@@ -27,6 +27,8 @@ final class HitchMeter {
     private var startedAt: CFTimeInterval = 0
     private var busy: [CFTimeInterval] = []
     private var stepDurations: [CFTimeInterval] = []
+    /// 放開（捲動停下來）的那一刻：之前是「捲動中」，之後是「放開後」（寫進那一組、存檔、重算）
+    private var releasedAt: (index: Int, time: CFTimeInterval)?
     /// 這次啟動累計（每次拖動結束時寫一行累計）
     private var total = Totals()
 
@@ -39,6 +41,33 @@ final class HitchMeter {
         var hitchSeconds: CFTimeInterval = 0
         var maxBusy: CFTimeInterval = 0
         var steps: [CFTimeInterval] = []
+        /// 捲動中（手指按著到慣性停下來）
+        var scroll = Window()
+        /// 放開後
+        var after = Window()
+    }
+
+    /// 一段時間裡的忙碌和卡頓
+    private struct Window {
+        var seconds: CFTimeInterval = 0
+        var busySeconds: CFTimeInterval = 0
+        var hitches = 0
+        var hitchSeconds: CFTimeInterval = 0
+        var maxBusy: CFTimeInterval = 0
+
+        mutating func add(_ busy: ArraySlice<CFTimeInterval>, seconds: CFTimeInterval) {
+            let over = busy.filter { $0 > HitchMeter.frameBudget }
+            self.seconds += seconds
+            busySeconds += busy.reduce(0, +)
+            hitches += over.count
+            hitchSeconds += over.reduce(0) { $0 + $1 - HitchMeter.frameBudget }
+            maxBusy = max(maxBusy, busy.max() ?? 0)
+        }
+
+        var text: String {
+            String(format: "seconds=%.2f busy=%.0fms hitches=%d hitchRatio=%.1fms/s maxBusy=%.1fms",
+                   seconds, busySeconds * 1000, hitches, seconds > 0 ? hitchSeconds * 1000 / seconds : 0, maxBusy * 1000)
+        }
     }
 
     var isMeasuring: Bool { !observers.isEmpty }
@@ -49,6 +78,7 @@ final class HitchMeter {
         busy = []
         stepDurations = []
         wokeAt = nil
+        releasedAt = nil
         startedAt = CACurrentMediaTime()
         let woke = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.afterWaiting.rawValue, true, Int.min) { _, _ in
             MainActor.assumeIsolated { HitchMeter.shared.wokeAt = CACurrentMediaTime() }
@@ -76,6 +106,12 @@ final class HitchMeter {
             Self.signposter.endInterval("dialStep", state)
             HitchMeter.shared.stepDurations.append(CACurrentMediaTime() - start)
         }
+    }
+
+    /// 放開了（捲動停下來）：之後的處理算「放開後」
+    func released() {
+        guard isMeasuring, releasedAt == nil else { return }
+        releasedAt = (busy.count, CACurrentMediaTime())
     }
 
     /// 不拖動時量 seconds 秒（對照組）
@@ -110,6 +146,9 @@ final class HitchMeter {
         total.hitchSeconds += hitchSeconds
         total.maxBusy = max(total.maxBusy, maxBusy)
         total.steps += stepDurations
+        let split = releasedAt ?? (busy.count, CACurrentMediaTime())
+        total.scroll.add(busy[..<split.index], seconds: split.time - startedAt)
+        total.after.add(busy[split.index...], seconds: CACurrentMediaTime() - split.time)
         let ratio = total.seconds > 0 ? total.hitchSeconds * 1000 / total.seconds : 0
         let stepAvg = total.steps.isEmpty ? 0 : total.steps.reduce(0, +) / Double(total.steps.count) * 1000
         let stepMax = (total.steps.max() ?? 0) * 1000
@@ -117,6 +156,8 @@ final class HitchMeter {
                              total.drags, total.seconds, total.iterations, total.busySeconds * 1000, total.hitches, ratio,
                              total.maxBusy * 1000, total.steps.count, stepAvg, stepMax)
         Self.log.notice("dial \(summary, privacy: .public)")
+        Self.log.notice("dial scroll \(self.total.scroll.text, privacy: .public)")
+        Self.log.notice("dial after \(self.total.after.text, privacy: .public)")
     }
 }
 #endif

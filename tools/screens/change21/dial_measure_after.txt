@@ -1,0 +1,33 @@
+# CHANGE_21 §5-3 修改前後的量測：DialDragUITests（來回拖 6 次，每次約 140 pt、0.7 秒，放開後等 2 秒），
+# iPhone 17 Pro 模擬器、Debug 版、啟動參數 -measureDial YES。數字是 App 自己量的（HitchMeter，CFRunLoop observer）：
+# - 主執行緒每一輪 run loop 的忙碌時間，超過一個畫面（16.7 ms）算一次卡頓，hitchRatio＝每秒卡頓幾毫秒（同 Instruments 的 hitch time ratio）。
+# - scroll：手指按著到捲動（慣性）停下來；after：放開後 1 秒（寫進那一組、存檔、存檔後的重算）。每一行是到那一次為止的累計。
+# - steps：每經過一格的處理時間（os_signpost dialStep）。
+# 三次量測用同一套計時；修改前是 §1 commit 的程式（CHANGE_20 的轉盤）加上同樣的 released() 標記，只在暫存的副本裡量，沒有 commit。
+# 對照組：每次啟動先不動量 2 秒（idle），hitchRatio 0～5.9 ms/s。
+
+## A. 修改前：CHANGE_20 的轉盤（每過一格寫進那一組並存檔）
+17:31:03.729 idle seconds=2.11 iterations=195 busy=55.6ms hitches=1 hitchRatio=5.8ms/s maxBusy=28.9ms
+17:31:42.102 dial drags=6 seconds=12.01 iterations=457 busy=9048ms hitches=22 hitchRatio=712.1ms/s maxBusy=881.9ms steps=33 stepAvg=12.31ms stepMax=42.05ms
+17:31:42.102 dial scroll seconds=5.63 busy=5062ms hitches=14 hitchRatio=850.0ms/s maxBusy=881.9ms
+17:31:42.102 dial after seconds=6.37 busy=3985ms hitches=8 hitchRatio=589.9ms/s maxBusy=614.0ms
+
+## B. ScrollView 的重量尺（scrollTargetBehavior＋scrollPosition，捲動中只更新大字，停下來才寫一次）
+17:32:34.794 idle seconds=2.11 iterations=76 busy=54.0ms hitches=1 hitchRatio=5.9ms/s maxBusy=29.0ms
+17:33:12.594 dial drags=6 seconds=14.10 iterations=1384 busy=6589ms hitches=17 hitchRatio=372.9ms/s maxBusy=642.2ms steps=48 stepAvg=0.01ms stepMax=0.02ms
+17:33:12.594 dial scroll seconds=6.79 busy=1030ms hitches=2 hitchRatio=5.7ms/s maxBusy=52.5ms
+17:33:12.594 dial after seconds=7.31 busy=5559ms hitches=15 hitchRatio=713.5ms/s maxBusy=642.2ms
+
+## C. B＋進行中訓練裡還沒完成的組只改值時，存檔後不重算統計和小工具快照（WorkoutActions.isSavingDraftValues）
+17:36:02.778 idle seconds=2.13 iterations=184 busy=40.5ms hitches=0 hitchRatio=0.0ms/s maxBusy=15.8ms
+17:36:40.744 dial drags=6 seconds=13.85 iterations=1448 busy=2640ms hitches=15 hitchRatio=95.1ms/s maxBusy=250.6ms steps=48 stepAvg=0.01ms stepMax=0.02ms
+17:36:40.744 dial scroll seconds=6.82 busy=1048ms hitches=2 hitchRatio=5.3ms/s maxBusy=47.9ms
+17:36:40.744 dial after seconds=7.03 busy=1592ms hitches=13 hitchRatio=182.1ms/s maxBusy=250.6ms
+
+## 結論
+# - 捲動中：850.0 → 5.3 ms/s（和不動時的 0～5.9 ms/s 相當），卡頓 14 → 2 次（都在第一次拖動，第一次排版），最長 881.9 → 47.9 ms，主執行緒 90% → 15% 的時間在忙。
+#   每一格的處理 12.31 → 0.01 ms：以前每格寫進那一組、存檔、整個清單重算；現在只更新面板的大字。
+# - 放開後：589.9 → 182.1 ms/s，最長 614.0 → 250.6 ms。B 時放開後是 713.5 ms/s：只存一次檔，但那一次照樣觸發統計（約 340 ms）和小工具快照（約 320 ms）重算，
+#   它們只看已結束的訓練，改還沒完成的組不會讓結果改變，C 讓這種存檔不重算。
+# - C 還剩每次放開約 250 ms 的忙碌。暫時的計時（量完拿掉）：存檔 1.5～2 ms、清單重算約 5 次（目前的動作 10 ms、縮起來的列 3～4 ms，每次約 17 ms）、
+#   即時動態同步在主執行緒上約 7 ms（等系統的部分不在主執行緒），其他是 SwiftUI 的排版和繪製，不在 App 的程式裡。Debug 版模擬器的數字，實機 Release 要實際確認。

@@ -53,6 +53,8 @@ struct WorkoutEditor<Header: View, Footer: View>: View {
     @State private var noteText = ""
     @State private var detailExercise: Exercise?
     @State private var healthImportItem: SessionExercise?
+    /// ⋯ 選單的「自訂每格重量…」
+    @State private var customStepExercise: Exercise?
     @State private var scrollTarget: UUID?
 
     var body: some View {
@@ -175,6 +177,11 @@ struct WorkoutEditor<Header: View, Footer: View>: View {
             }
             Button("取消", role: .cancel) { editingNote = nil }
         }
+        .weightStepCustomAlert(isPresented: isPresented($customStepExercise), unit: unit) { value in
+            customStepExercise?.setWeightStep(value, unit: unit)
+            WorkoutActions.save(context)
+            customStepExercise = nil
+        }
     }
 
     // MARK: - 動作卡片
@@ -260,6 +267,18 @@ struct WorkoutEditor<Header: View, Footer: View>: View {
                 }
                 .pickerStyle(.menu)
             }
+            // 每格重量（CHANGE_21 §5-1）：有重量的動作才有
+            if exercise.logType != .cardio {
+                Menu {
+                    WeightStepPicker(current: exercise.weightStep(unit: unit), unit: unit, inMenu: true) { value in
+                        exercise.setWeightStep(value, unit: unit)
+                        WorkoutActions.save(context)
+                    } custom: { customStepExercise = exercise }
+                } label: {
+                    Label("每格重量", systemImage: "ruler")
+                    Text(WeightStepPicker.text(exercise.weightStep(unit: unit), unit: unit))
+                }
+            }
             if exercise.logType == .cardio && HealthWorkouts.isAvailable {
                 Button("從 Apple Watch 帶入", systemImage: "applewatch") { healthImportItem = item }
             }
@@ -287,6 +306,7 @@ struct WorkoutEditor<Header: View, Footer: View>: View {
                 .frame(width: 44, height: 36)
                 .contentShape(.rect)
         }
+        .accessibilityLabel("動作選單")
     }
 
     // MARK: - 進行中的訓練（CHANGE_21 §1）
@@ -370,7 +390,7 @@ struct WorkoutEditor<Header: View, Footer: View>: View {
                 }
             },
             layout: SetPanel.layout(logType: exercise.logType, equipment: exercise.equipment,
-                                    weightStep: RoundingSteps.step(equipment: exercise.equipment, unit: unit)),
+                                    weightStep: exercise.weightStep(unit: unit)),
             values: values,
             logType: exercise.logType,
             equipment: exercise.equipment,

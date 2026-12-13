@@ -114,6 +114,20 @@ nonisolated struct SetHint {
     var placeholder: SetValues?
 }
 
+extension Exercise {
+    /// 這個動作的每格重量（顯示的單位，CHANGE_21 §5-1）：自己設的，沒有時是設定頁的進位
+    func weightStep(unit: WeightUnit, defaults: UserDefaults = .standard) -> Double {
+        RoundingSteps.step(equipment: equipment, unit: unit, custom: unit == .kg ? weightStepKg : weightStepLbs, defaults: defaults)
+    }
+
+    /// 改這個動作的每格重量。和設定頁的進位一樣（或 nil）時存 nil，之後跟著設定頁走
+    func setWeightStep(_ value: Double?, unit: WeightUnit, defaults: UserDefaults = .standard) {
+        let inherited = RoundingSteps.step(equipment: equipment, unit: unit, defaults: defaults)
+        let stored = value.flatMap { $0 > 0 && abs($0 - inherited) > 1e-9 ? $0 : nil }
+        if unit == .kg { weightStepKg = stored } else { weightStepLbs = stored }
+    }
+}
+
 extension SessionExercise {
     /// 依組的順序算出每一組的「上一次」和預填值（訓練中畫面和即時動態共用）。
     /// DE 速度主項有建議重量時（CHANGE_10 §0-5），每一組都灰字預填建議重量和固定次數（輸入過的組往下沿用）

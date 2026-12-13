@@ -37,7 +37,11 @@ final class SnapshotWriter {
         update()
         guard saveObserver == nil else { return }
         saveObserver = NotificationCenter.default.addObserver(forName: ModelContext.didSave, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { SnapshotWriter.shared.scheduleUpdate() }
+            MainActor.assumeIsolated {
+                // 只改了進行中訓練還沒完成的組的值：快照不會變（CHANGE_21 §5-3）
+                guard !WorkoutActions.isSavingDraftValues else { return }
+                SnapshotWriter.shared.scheduleUpdate()
+            }
         }
     }
 

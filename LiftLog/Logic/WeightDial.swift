@@ -1,16 +1,42 @@
 import Foundation
 import CoreGraphics
 
-/// 重量轉盤（CHANGE_19 §3，參考 (Not Boring) Camera 的觸覺轉盤）：左右拖曳，像撥一把尺。
-/// 值用目前的單位（kg 或 lbs）；每一格是設定頁的進位（槓鈴 2.5 kg／5 lb，其他器材 1 kg／2.5 lb，RoundingSteps），
-/// 往左拖重量變大。純邏輯，畫面在 Views/Workout/CurrentSetPanel.swift
+/// 重量尺（CHANGE_19 §3 的重量轉盤，CHANGE_21 §5-3 改成系統的捲動視圖）：左右捲動，像撥一把尺，停下來時對齊格子。
+/// 值用目前的單位（kg 或 lbs）；重量的一格是這個動作的每格重量（RoundingSteps.step，CHANGE_21 §5-1），
+/// 往左捲重量變大。第 k 格的值是 k × 一格。純邏輯，畫面在 Views/Workout/CurrentSetPanel.swift
 nonisolated enum WeightDial {
     /// 兩格之間的距離（pt）
     static let spacing: CGFloat = 14
 
-    /// 拖曳的水平位移換成走了幾格：往左（負的位移）是加重
-    static func steps(translation: CGFloat, spacing: CGFloat = spacing) -> Int {
-        Int((-translation / spacing).rounded())
+    /// 範圍內的格子（第 k 格是 k × step）
+    static func indices(step: Double, range: ClosedRange<Double>) -> ClosedRange<Int> {
+        guard step > 0 else { return 0...0 }
+        let low = Int((range.lowerBound / step - 1e-9).rounded(.up))
+        let high = Int((range.upperBound / step + 1e-9).rounded(.down))
+        return low...max(low, high)
+    }
+
+    /// 第 k 格的值（去掉 0.1 這種格子的浮點誤差）
+    static func value(index: Int, step: Double) -> Double {
+        (Double(index) * step * 1000).rounded() / 1000
+    }
+
+    /// 最接近 value 的格子（直接輸入的 31.8、每格 2.5 → 32.5 那一格；尺停在那裡，值不變，捲動了才換）
+    static func index(nearest value: Double, step: Double, in indices: ClosedRange<Int>) -> Int {
+        guard step > 0 else { return indices.lowerBound }
+        return min(max(Int((value / step).rounded()), indices.lowerBound), indices.upperBound)
+    }
+
+    /// 捲動的位置換成中間是哪一格：第一格（first）在中間時位移是 −leadingInset，之後每格 spacing
+    static func index(offset: CGFloat, leadingInset: CGFloat, first: Int, spacing: CGFloat = spacing) -> Int {
+        first + Int(((offset + leadingInset) / spacing).rounded())
+    }
+
+    /// 長刻度（寫數字的那幾格）：值是 major 的倍數
+    static func isMajor(index: Int, step: Double, major: Double) -> Bool {
+        guard major > 0 else { return false }
+        let remainder = abs(value(index: index, step: step).truncatingRemainder(dividingBy: major))
+        return remainder < 0.001 || abs(remainder - major) < 0.001
     }
 
     /// 從 start 走 steps 格，限制在範圍內。steps 為 0 時不改（不對齊）。
@@ -37,25 +63,5 @@ nonisolated enum WeightDial {
     /// 長刻度的間隔（目前的單位）：2.5 → 10、5 → 20、1 → 5
     static func majorEvery(step: Double) -> Double {
         step * (step < 2 ? 5 : 4)
-    }
-
-    /// 刻度：中心那一格（value 對齊格子）往兩邊各 count 格，不超出範圍。offset 是距離中心第幾格；
-    /// major 是長刻度的間隔（nil 時依 majorEvery，CHANGE_21 起秒數、分鐘這些值也用重量尺）
-    static func ticks(around value: Double, step: Double, count: Int, range: ClosedRange<Double>,
-                      major: Double? = nil) -> [(offset: Int, value: Double, isMajor: Bool)] {
-        guard step > 0 else { return [] }
-        let base = (value / step).rounded() * step
-        let major = major ?? majorEvery(step: step)
-        return (-count...count).compactMap { offset in
-            let v = base + Double(offset) * step
-            guard range.contains(v) else { return nil }
-            let remainder = abs(v.truncatingRemainder(dividingBy: major))
-            return (offset, v, remainder < 0.001 || abs(remainder - major) < 0.001)
-        }
-    }
-
-    /// 次數：1～99
-    static func reps(_ reps: Int?, by delta: Int) -> Int {
-        min(max((reps ?? 0) + delta, 1), 99)
     }
 }

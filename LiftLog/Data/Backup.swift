@@ -1,8 +1,8 @@
 import Foundation
 import SwiftData
 
-/// 備份檔格式（version 7：訓練 → 動作 → 組，加上 role、region、modeID、日型、主項輪替順序與自訂名稱，以及設定值）。
-/// 匯入時也能讀 version 3–6（缺的欄位依動作推算或留空，沒有設定時設定不變）與 version 2（seed.json 也是 v2）。
+/// 備份檔格式（version 8：訓練 → 動作 → 組，加上 role、region、modeID、日型、主項輪替順序與自訂名稱、設定值，以及動作的每格重量）。
+/// 匯入時也能讀 version 3–7（缺的欄位依動作推算或留空，沒有設定時設定不變）與 version 2（seed.json 也是 v2）。
 nonisolated struct BackupFile: Codable {
     struct ExerciseRecord: Codable {
         var id: UUID
@@ -25,6 +25,9 @@ nonisolated struct BackupFile: Codable {
         /// v5 新增
         var meRotation: Int?
         var deRotation: Int?
+        /// v8 新增（CHANGE_21 §5-1）：每格重量；nil 是跟著設定頁的進位。舊版本沒有時為 nil
+        var weightStepKg: Double?
+        var weightStepLbs: Double?
     }
 
     struct SetRecordData: Codable {
@@ -74,7 +77,7 @@ nonisolated struct BackupFile: Codable {
         var kg: Double
     }
 
-    static let currentVersion = 7
+    static let currentVersion = 8
 
     var version: Int
     var exercises: [ExerciseRecord]
@@ -91,7 +94,7 @@ nonisolated struct BackupFile: Codable {
         decoder.dateDecodingStrategy = .iso8601
         let version = try decoder.decode(VersionProbe.self, from: data).version
         switch version {
-        case 3, 4, 5, 6, 7:
+        case 3, 4, 5, 6, 7, 8:
             return try decoder.decode(BackupFile.self, from: data)
         case 2:
             return try decoder.decode(V2.self, from: data).upgraded()
@@ -188,7 +191,8 @@ enum BackupService {
                       note: $0.note, isArchived: $0.isArchived, restSeconds: $0.restSeconds,
                       guideCore: $0.guideCore, guideCues: $0.guideCues, guideMistakes: $0.guideMistakes,
                       guideRegression: $0.guideRegression, guideProgression: $0.guideProgression, myNotes: $0.myNotes,
-                      meRotation: $0.meRotation, deRotation: $0.deRotation)
+                      meRotation: $0.meRotation, deRotation: $0.deRotation,
+                      weightStepKg: $0.weightStepKg, weightStepLbs: $0.weightStepLbs)
             },
             sessions: sessions.map { s in
                 .init(id: s.id, startedAt: s.startedAt, endedAt: s.endedAt, title: s.title, note: s.note, hasTime: s.hasTime,
@@ -276,6 +280,8 @@ enum BackupService {
         exercise.guideRegression = r.guideRegression ?? ""
         exercise.guideProgression = r.guideProgression ?? ""
         exercise.myNotes = r.myNotes ?? ""
+        exercise.weightStepKg = r.weightStepKg
+        exercise.weightStepLbs = r.weightStepLbs
         return exercise
     }
 }

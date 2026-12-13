@@ -20,6 +20,11 @@ final class Exercise {
     /// 下肢分類的動作屬於下肢輪替表，上肢分類的屬於上肢輪替表
     var meRotation: Int?
     var deRotation: Int?
+    /// 每格重量（CHANGE_21 §5-1）：重量尺的一格、−／＋、DE 建議重量和強度換算表的進位。kg 和 lbs 分開；
+    /// nil 是跟著設定頁的進位（依器材：槓鈴 2.5 kg／5 lb，其他 1 kg／2.5 lb），所以加這兩個欄位時現有的動作都不變。
+    /// 讀寫一律經過 weightStep(unit:)／setWeightStep(_:unit:)（RoundingSteps.step）
+    var weightStepKg: Double?
+    var weightStepLbs: Double?
 
     // 說明分頁（第一次啟動從 ExerciseGuides.json 匯入，之後可編輯）
     var guideCore: String = ""

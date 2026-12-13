@@ -173,7 +173,8 @@ struct BackupTests {
         let data = try BackupService.makeBackup(from: context, migrations: DataMigrations.all.map(\.id),
                                                 settings: .read(from: source)).encode()
         let json = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-        #expect(json["version"] as? Int == 7)
+        // CHANGE_21 §5-1：version 8（動作多了每格重量）
+        #expect(json["version"] as? Int == 8)
         #expect((json["settings"] as? [String: Any])?["weeklyGoal"] as? Int == 4)
 
         // 還原到另一份設定（全部是預設值）
