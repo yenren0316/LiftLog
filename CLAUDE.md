@@ -144,14 +144,17 @@
   - 主要按鈕：`PrimaryButton`（實體按鈕 `.tactile`，唇邊 `Theme.accentLip`，CHANGE_19 §1），不另做大按鈕。小按鈕：`.pressable`。
   - 確認：一律置中的 `.alert`，要有明確的「取消」。不用 confirmationDialog。
   - 圖表的選取：`chartDateSelection`；單一數列的顏色和長條選取時變淡：`ChartEmphasis`。
-  - 捲動內容裡的拖曳不用 SwiftUI 的 `DragGesture`（手指從它上面開始時整頁捲不動）：按住再拖用 `PressThenDragGesture`，左右拖用 `HorizontalDragGesture`（CHANGE_10 §0-1、CHANGE_20 §3）。
-  - 休息畫面：`RestScreen`，只在訓練畫面打勾而且開始休息時打開（CHANGE_20 §4）。
+  - 捲動內容裡的拖曳不用 SwiftUI 的 `DragGesture`（手指從它上面開始時整頁捲不動）：按住再拖用 `PressThenDragGesture`（CHANGE_10 §0-1）；左右撥的尺用系統的橫向 `ScrollView`（`WeightRuler`，CHANGE_21 §5-3 刪掉 `HorizontalDragGesture`）。
+  - 休息畫面：`RestScreen`。休息中訓練畫面每次出現都先顯示它；顯示的條件是 `RestTimer.isRunning && !WorkoutCoordinator.restScreenHidden`（CHANGE_21 §4）。
+  - 進行中的訓練只有「目前這組」面板（`CurrentSetPanel`，欄位是 `SetPanel`），其他動作縮成一列（`CollapsedExerciseRow`）；每一組的表格（`SetRow`）只在編輯過去的訓練（CHANGE_21 §1）。
+    - 下一組只用 `WorkoutSession.nextSet`（S1）；完成一組只用 `WorkoutService.complete`（S2）；目前的動作是 `WorkoutFocus`。
+  - 「上次」「上一次」的寫法只用 `LastTime`（值和日期，S5）。每格重量只用 `Exercise.weightStep(unit:)`／`PlanExercise.weightStep(unit:)`（都是 `RoundingSteps.step`，S4）。
   - 分頁列：交給系統的 `.tabBarMinimizeBehavior(.onScrollDown)`，不另外處理（CHANGE_11 §1 刪掉 `.hidesTabBarOnScroll()`）。
   - 收起鍵盤：`dismissKeyboard()`、`KeyboardDismissOnTap`。不要在鍵盤上方加「完成」。
   - 訓練次數：`TrainingCount.days`；開始訓練：`WorkoutLauncher`。
-  - 輪替的四個日型：`RotationRing.nodes`（標記 `WeekCard.rotation`，下次主項和熟悉日讀訓練狀態，CHANGE_19 §2）。重量的拖曳輸入：`WeightDial`（每格是 `RoundingSteps`，CHANGE_19 §3）。
+  - 輪替的四個日型：`RotationRing.nodes`（標記 `WeekCard.rotation`，下次主項和熟悉日讀訓練狀態，CHANGE_19 §2）。重量尺：`WeightRuler`，邏輯在 `WeightDial`（每格是動作的每格重量，CHANGE_19 §3、CHANGE_21 §5）。
   - 建立菜單：狀態在 `PlanMenu`，預設值、格子、建議、候選只用 `PlanDefaults`、`PlanRanking`、`SlotAdvice`，不另寫計算。
     - 候選的最近一次完成組（`lastDate`）只用 `PlanHistory.withLastDates` 填；48 小時規則只用 `Recovery.isRecent`；熟悉日只用 `Prescription.isFamiliarization`（經過 `SlotAdvice.make`）（CHANGE_18）。
   - 新紀錄：`NewRecords.find`（估算 1RM 高於這次訓練之前最好的，`PersonalRecords.best1RM`）；完成畫面和摘要頁都呼叫它。
   - 觸覺：一律 `.sensoryFeedback`，強度交給系統，不直接呼叫 `UIFeedbackGenerator`（CHANGE_15 §4）。
-  - 統計：存檔時在 `StatsCache` 算好，畫面只讀。
+  - 統計：存檔時在 `StatsCache` 算好，畫面只讀。進行中訓練裡還沒完成的組改值一律用 `WorkoutActions.update`：存檔時標出 `isSavingDraftValues`，統計和小工具快照不重算（CHANGE_21 §5-3）。
