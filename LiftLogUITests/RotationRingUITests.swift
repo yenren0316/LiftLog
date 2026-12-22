@@ -13,10 +13,15 @@ final class RotationRingUITests: XCTestCase {
         try await Task.sleep(for: .seconds(1))
         let meLower = app.buttons["ringNode-meLower"], meUpper = app.buttons["ringNode-meUpper"]
         let deUpper = app.buttons["ringNode-deUpper"]
+        let details = app.buttons["planDetails"].firstMatch
+        XCTAssertFalse(meLower.exists, "首頁預設收合輪替環")
+        XCTAssertGreaterThanOrEqual(details.frame.height, 44)
+        details.tap()
+        XCTAssertTrue(meLower.waitForExistence(timeout: 3))
         XCTAssertTrue(meLower.exists && meUpper.exists && deUpper.exists, "環上有四個日型")
         XCTAssertEqual(meLower.value as? String, "下一次")
         XCTAssertEqual(deUpper.value as? String, "這一輪還沒練")
-        XCTAssertTrue(next.label.contains("ME 下肢") && next.label.contains("開始"), next.label)
+        XCTAssertTrue(next.label.contains("ME 下肢") && next.label.contains("查看菜單"), next.label)
         attachScreenshot("V2_today_ring")
 
         // DE 上肢：臥推（速度）昨天練過，下次是借力推舉（CHANGE_18 的 48 小時規則）
@@ -38,7 +43,9 @@ final class RotationRingUITests: XCTestCase {
         meLower.tap()
         XCTAssertTrue(preview.waitForNonExistence(timeout: 3), "點「下一次」收起")
 
-        // 「開始」照舊打開建立菜單
+        details.tap()
+        XCTAssertTrue(meLower.waitForNonExistence(timeout: 3))
+        // 「查看菜單」照舊打開建立菜單
         next.tap()
         XCTAssertTrue(app.buttons["planStart"].firstMatch.waitForExistence(timeout: 5))
         app.buttons["closePlan"].firstMatch.tap()

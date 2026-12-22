@@ -8,7 +8,7 @@ final class StatsScrollUITests: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-demoData", "YES", "-startTab", "1", "-historySegment", "stats"]
+        app.launchArguments = ["-demoData", "YES", "-startTab", "1", "-historySegment", "stats", "-frequencyPeriod", "week"]
         app.launch()
         XCTAssertTrue(app.staticTexts["主項進步"].waitForExistence(timeout: 15))
         // 用手指捲到最底部
@@ -30,35 +30,44 @@ final class StatsScrollUITests: XCTestCase {
     }
 
     func testDragFromCardioCardScrolls() async throws {
-        // CHANGE_13 §2-4 平衡卡變長：捲到底部時有氧卡在畫面上方之外，先慢慢往回拖（不帶慣性）到看得到有氧卡
-        let caption = app.staticTexts["近 12 週・每週跑步機分鐘"].firstMatch
-        for _ in 0..<4 where caption.frame.minY < 150 {
-            let start = app.point(x: app.frame.midX, y: app.frame.midY - 100)
-            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 300)),
-                        withVelocity: .slow, thenHoldForDuration: 0.5)
-            try await Task.sleep(for: .seconds(1))
-        }
-        let (moved, info) = try await dragDown(from: caption, dy: 60)
+        app.buttons["cardioSummary"].tap()
+        let chart = app.descendants(matching: .any)["cardioChart"].firstMatch
+        XCTAssertTrue(chart.waitForExistence(timeout: 5))
+        try await Task.sleep(for: .seconds(1))
+        let (moved, info) = try await dragDown(from: chart, dy: -35, distance: 150)
         XCTAssertGreaterThan(moved, 80, "從有氧卡往上捲，移動了 \(moved) pt；\(info)")
     }
 
     func testDragFromFrequencyChartScrolls() async throws {
-        let (moved, info) = try await dragDown(from: app.staticTexts["訓練頻率"].firstMatch, dy: 140)
+        let (moved, info) = try await dragDown(from: frequencyChart, dy: 0)
         XCTAssertGreaterThan(moved, 80, "從訓練頻率圖往上捲，移動了 \(moved) pt；\(info)")
     }
 
     func testDragFromBalanceCardScrolls() async throws {
-        let (moved, info) = try await dragDown(from: app.staticTexts["平衡・近 30 天"].firstMatch, dy: -10, distance: 120)
+        let summary = app.buttons["balanceSummary"]
+        summary.tap()
+        XCTAssertTrue(app.staticTexts["各分類"].waitForExistence(timeout: 5))
+        try await Task.sleep(for: .seconds(1))
+        let (moved, info) = try await dragDown(from: summary, dy: 0, distance: 120)
         XCTAssertGreaterThan(moved, 60, "從平衡卡往上捲，移動了 \(moved) pt；\(info)")
     }
 
     private var frequencyChartPoint: XCUICoordinate {
-        let title = app.staticTexts["訓練頻率"].firstMatch.frame
-        return app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: app.frame.midX, dy: title.midY + 140))
+        frequencyChart.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
     }
 
-    /// 選取的長條：圖表的 accessibilityValue 是標籤的文字「10/19–10/25・4 次」
+    /// 選取的長條：圖表的 accessibilityValue 是標籤的文字「10/19–10/25・4 天」
     private var frequencyChart: XCUIElement { app.descendants(matching: .any)["frequencyChart"].firstMatch }
+
+    func testMonthUsesMonthlyTotalsAndAverage() async throws {
+        let picker = app.segmentedControls["frequencyPeriod"].firstMatch
+        XCTAssertTrue(picker.isHittable)
+        picker.buttons["月"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '本月 '")).firstMatch.waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '前 12 個月平均'")).firstMatch.exists)
+        picker.buttons["週"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '本週 '")).firstMatch.waitForExistence(timeout: 3))
+    }
 
     func testTapOnFrequencyChartSelects() async throws {
         XCTAssertEqual(frequencyChart.value as? String ?? "", "")
@@ -69,7 +78,7 @@ final class StatsScrollUITests: XCTestCase {
             try await Task.sleep(for: .seconds(0.5))
             value = frequencyChart.value as? String ?? ""
         }
-        XCTAssertTrue(value.contains("–") && value.contains("次"), "點一下長條沒有選到：「\(value)」")
+        XCTAssertTrue(value.contains("–") && value.contains("天"), "點一下長條沒有選到：「\(value)」")
     }
 
     func testPressAndDragOnFrequencyChartDoesNotScroll() async throws {

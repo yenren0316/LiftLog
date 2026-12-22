@@ -10,19 +10,20 @@ import Charts
 
 /// 圖表的顏色（CHANGE_14 §3）：圖表是資料，不是狀態。單一數列的圖表（主項進步的迷你折線、體重的線和點、有氧的長條、
 /// 動作詳情的折線和點）用強調色；按部位分的訓練頻率用部位色。格線、座標軸、圖表上的文字維持中性色。
-/// 選取時：折線圖選到的那一點放大（PeekLabel 浮出數字）；長條圖選到的那一根維持強調色，其他的變淡。選取消失後恢復
+/// 選取時：折線圖選到的那一點放大（PeekLabel 浮出數字）；長條圖選到的那一根維持原色，其他的變淡。
+/// 長條圖沒有選取時，只有最新一段（本週、本月）維持原色（CHANGE_23 §4）
 enum ChartEmphasis {
     /// 單一數列的顏色
     static let series = Theme.accent
-    /// 長條圖有選取時，沒選到的長條的不透明度
+    /// 長條圖裡不是重點的長條的不透明度
     static let dimmedOpacity = 0.4
     /// 折線圖的點，和選到的那一點（放大）
     static let pointSize: CGFloat = 36
     static let selectedPointSize: CGFloat = 130
 
-    /// 長條的顏色：沒有選取時全部都是強調色；有選取時選到的那一根維持，其他的變淡
-    static func bar(isSelected: Bool, hasSelection: Bool) -> Color {
-        series.opacity(hasSelection && !isSelected ? dimmedOpacity : 1)
+    /// 長條的不透明度：有選取時重點是選到的那一根，沒有選取時是最新一段；其他的變淡
+    static func barOpacity(index: Int, selected: Int?, count: Int) -> Double {
+        index == (selected ?? count - 1) ? 1 : dimmedOpacity
     }
 }
 

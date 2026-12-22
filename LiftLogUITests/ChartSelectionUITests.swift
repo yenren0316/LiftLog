@@ -10,7 +10,7 @@ final class ChartSelectionUITests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-demoData", "YES", "-startTab", "1", "-historySegment", "stats", "-statsScrollTo", "weight"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["近 12 週・每週跑步機分鐘"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["weightSummary"].waitForExistence(timeout: 15))
         // 等 -statsScrollTo 捲完
         try await Task.sleep(for: .seconds(2))
     }
@@ -32,6 +32,9 @@ final class ChartSelectionUITests: XCTestCase {
 
     /// CHANGE_14 §3：選到的那一根維持強調色、其他的變淡（截圖 V4_cardio_selected）；2 秒後選取消失，恢復原本的樣子
     func testTapOnCardioChartSelectsAWeek() async throws {
+        XCTAssertFalse(app.descendants(matching: .any)["cardioChart"].firstMatch.exists)
+        app.buttons["cardioSummary"].tap()
+        try await Task.sleep(for: .milliseconds(600))
         // 第 2 根（示範資料裡有分鐘數的一週），截圖看得出選到的那一根和變淡的其他長條
         let value = await tapAndRead("cardioChart", at: CGVector(dx: 0.12, dy: 0.7))
         attachScreenshot("V4_cardio_selected")
@@ -43,8 +46,14 @@ final class ChartSelectionUITests: XCTestCase {
     }
 
     func testTapOnWeightChartSelectsADay() async throws {
+        XCTAssertTrue(app.buttons["記錄體重"].isHittable)
+        XCTAssertFalse(app.descendants(matching: .any)["weightChart"].firstMatch.exists)
+        app.buttons["weightSummary"].tap()
+        try await Task.sleep(for: .milliseconds(600))
         let value = await tapAndRead("weightChart", at: CGVector(dx: 0.5, dy: 0.6))
         attachScreenshot("weight_peek")
+        app.buttons["weightSummary"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["weightChart"].firstMatch.waitForNonExistence(timeout: 3))
         XCTAssertTrue(value.contains("・") && value.contains("kg"), "點體重的折線沒有選到：「\(value)」")
     }
 }

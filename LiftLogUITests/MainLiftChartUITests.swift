@@ -22,6 +22,8 @@ final class MainLiftChartUITests: XCTestCase {
         try await Task.sleep(for: .seconds(1.2))
         XCTAssertTrue(chart.label.hasPrefix(name), "換成 \(name)：\(chart.label)")
 
+        let details = app.buttons["mainLiftDetail"].firstMatch
+        XCTAssertTrue(details.label.contains(name), "動作詳情要跟著選取的主項改變")
         // 點圖的右邊（最近的週）：浮出那一週的數字
         var value = ""
         for _ in 0..<2 where value.isEmpty {
@@ -35,5 +37,7 @@ final class MainLiftChartUITests: XCTestCase {
         attachScreenshot("V5_stats_main_lift_peek")
         try await Task.sleep(for: .seconds(2.5))
         XCTAssertEqual(chart.value as? String ?? "", "", "2 秒後消失")
+        details.tap()
+        XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 5))
     }
 }

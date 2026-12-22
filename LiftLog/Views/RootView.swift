@@ -8,7 +8,7 @@ struct RootView: View {
     @State private var launcher: WorkoutLauncher
     @State private var restTimer = RestTimer.shared
     @State private var stats = StatsCache.shared
-    @AppStorage(AppTheme.storageKey) private var theme: AppTheme = .graphiteOrange
+    @AppStorage(AppTheme.storageKey) private var theme: AppTheme = .defaultTheme
     @AppStorage(WeightUnit.storageKey) private var unit: WeightUnit = .kg
     @Query(filter: #Predicate<WorkoutSession> { $0.endedAt == nil }) private var active: [WorkoutSession]
     private let router = DeepLinkRouter.shared

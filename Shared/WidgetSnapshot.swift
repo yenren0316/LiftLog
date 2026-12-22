@@ -44,7 +44,7 @@ nonisolated struct WidgetSnapshot: Codable, Equatable, Sendable {
         lastDayType?.title ?? lastRegion.flatMap { $0 == .unspecified ? nil : $0.title }
     }
 
-    /// 快照裡主題的配色；沒有快照時用石墨橙
+    /// 快照裡主題的配色；沒有快照時用預設主題
     static func palette(for snapshot: WidgetSnapshot?) -> Palette {
         AppTheme(stored: snapshot?.themeID).palette
     }

@@ -146,7 +146,7 @@ private struct PlanMenuContent: View {
                         .font(.subheadline.weight(.bold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
-                        .tint(Theme.accent)
+                        .tint(Theme.switchOn)
                         .padding(.horizontal, 14)
                         .frame(minHeight: 52)
                         .background(Theme.card, in: .rect(cornerRadius: 16, style: .continuous))

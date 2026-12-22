@@ -15,6 +15,7 @@ final class TrainingStatusUITests: XCTestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 5), "點本週卡要打開訓練狀態")
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '本週・'")).firstMatch.exists)
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '上週同期：'")).firstMatch.exists)
+        XCTAssertTrue(app.descendants(matching: .any)["trainingCalendar"].firstMatch.exists)
         attachScreenshot("training_status")
         // 輪替列（有紀錄的列有「天前」）不是按鈕，點了沒有反應：浮窗還開著，也沒有打開摘要
         let days = NSPredicate(format: "label CONTAINS '天前'")
@@ -41,8 +42,11 @@ final class TrainingStatusUITests: XCTestCase {
         let last = app.staticTexts["DE 上肢"].firstMatch
         XCTAssertTrue(last.exists && last.isHittable, "打開就要看得到最後一列")
         XCTAssertLessThan(last.frame.maxY, app.frame.maxY - 40, "最後一列要完整在畫面裡")
-        // 不是全高：浮窗上面還看得到「今天」
-        XCTAssertGreaterThan(title.frame.minY, 200, "內容不多時不該是全高：標題列在 \(title.frame.minY)")
+        // CHANGE_23 加入日曆後浮窗會更高，仍要露出背景。
+        let calendar = app.descendants(matching: .any)["trainingCalendar"].firstMatch
+        XCTAssertTrue(calendar.isHittable, "預設字級直接看到日曆")
+        XCTAssertGreaterThan(title.frame.minY + calendar.frame.height, 200, "扣掉新增日曆的高度後仍要符合原本的間距")
+        XCTAssertGreaterThan(title.frame.minY, 100, "預設字級不該是全高：標題列在 \(title.frame.minY)")
         // 往下拖關閉
         let grab = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         grab.press(forDuration: 0.05, thenDragTo: app.point(x: app.frame.midX, y: app.frame.maxY - 20),

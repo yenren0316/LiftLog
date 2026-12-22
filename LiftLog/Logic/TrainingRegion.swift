@@ -17,7 +17,7 @@ nonisolated enum DayRegion: String, CaseIterable, Sendable {
         }
     }
 
-    /// 部位的顏色（CHANGE_14 §2：六個主題共用的部位色 BodyPart）：下肢、上肢各一色，全身兩色各一半，有氧與其他中性灰
+    /// 部位的顏色（部位色 BodyPart，跟著主題換）：下肢、上肢各一色，全身兩色各一半，有氧與其他中性灰
     enum Swatch: Equatable, Sendable {
         case solid(BodyPart)
         case split(BodyPart, BodyPart)

@@ -48,8 +48,7 @@ struct PlanSyncTests {
         // 1.「下一次」卡：統計快照（StatsCache 的算法）
         let snapshot = StatsSnapshot.make(history: PlanHistory(sessions: sessions), exercises: exercises.map { PlanExercise($0) }, now: now)
         guard case let .next(cardDayType, line, volume) = NextCard.content(
-            active: nil, answers: snapshot.nextPlan, main: snapshot.suggestedMain, mainLogs: snapshot.suggestedMainLogs,
-            reason: snapshot.nextReason, unit: .kg, step: 2.5, now: snapshot.now) else {
+            active: nil, snapshot: snapshot, unit: .kg, step: 2.5) else {
             Issue.record("沒有進行中的訓練時是下一次的建議")
             return
         }

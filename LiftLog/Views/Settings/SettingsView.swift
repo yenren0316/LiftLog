@@ -191,6 +191,7 @@ private struct TrainingSettings: View {
                 Toggle(isOn: $cardioOnlyCounts) {
                     Text("只有有氧的訓練也算").font(.subheadline.weight(.semibold))
                 }
+                .tint(Theme.switchOn)
                 Text("關閉時，當天只做了跑步機就不算；只要有一個其他動作的完成組，那天就算。首頁日曆、訓練頻率和每週目標都用同一個算法。")
                     .font(.footnote)
                     .foregroundStyle(Theme.textSecondary)
@@ -202,6 +203,7 @@ private struct TrainingSettings: View {
                 Toggle(isOn: $autoRestTimer) {
                     Label("打勾後自動開始休息計時", systemImage: "timer").font(.headline)
                 }
+                .tint(Theme.switchOn)
                 Text("預設依角色：ME 主項 180 秒；DE 速度主項 60 秒；DE 爆發、下肢輔助、推、拉 90 秒；核心、補強 60 秒。每個動作可以在動作詳情的「編輯動作」裡自訂。")
                     .font(.footnote)
                     .foregroundStyle(Theme.textSecondary)
@@ -212,6 +214,7 @@ private struct TrainingSettings: View {
                 Toggle(isOn: $liveActivityEnabled) {
                     Label("訓練中顯示即時動態", systemImage: "lock.iphone").font(.headline)
                 }
+                .tint(Theme.switchOn)
                 Text("在鎖定畫面和動態島顯示目前的組和休息倒數，不用打開 App 就能按「完成這組」。")
                     .font(.footnote)
                     .foregroundStyle(Theme.textSecondary)

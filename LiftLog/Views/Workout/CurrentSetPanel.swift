@@ -82,17 +82,22 @@ struct CurrentSetPanel: View {
             }
             if let upNext {
                 Button(action: upNext.open) {
-                    HStack(spacing: 10) {
-                        Text("接下來").font(.footnote).foregroundStyle(Theme.textSecondary)
-                        Text(upNext.name).font(.subheadline.weight(.bold)).lineLimit(1)
-                        Spacer(minLength: 8)
-                        Text(upNext.detail).font(.footnote).foregroundStyle(Theme.textSecondary).lineLimit(1)
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text("接下來").font(.footnote).foregroundStyle(Theme.textSecondary)
+                            Text(upNext.name).font(.subheadline.weight(.bold))
+                        }
+                        Text(upNext.detail).font(.footnote).foregroundStyle(Theme.textSecondary)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 8)
                     .padding(.horizontal, 14)
                     .frame(minHeight: 44)
                     .background(Theme.background.opacity(0.6), in: .rect(cornerRadius: 14, style: .continuous))
                 }
                 .buttonStyle(.pressable)
+                .accessibilityLabel("接下來 \(upNext.name)，\(upNext.detail)")
+                .accessibilityHint("切換到這個動作")
                 .accessibilityIdentifier("upNext")
             }
         }
@@ -325,14 +330,16 @@ private struct SetDots: View {
     var add: () -> Void
 
     private static let size: CGFloat = 26
+    // 圖案維持原大小，點按範圍互不重疊。左右相鄰兩組的中心至少相距 44 pt。
+    private static let hitSize: CGFloat = 44
 
     var body: some View {
         Group {
             if wraps {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: Self.size, maximum: Self.size + 8), spacing: 5)], alignment: .leading,
-                          spacing: 5) { cells }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: Self.hitSize), spacing: 0)], alignment: .leading,
+                          spacing: 0) { cells }
             } else {
-                HStack(spacing: 5) { cells }
+                HStack(spacing: 0) { cells }
             }
         }
         .accessibilityElement(children: .contain)
@@ -357,7 +364,8 @@ private struct SetDots: View {
                     }
                 }
                 .frame(width: Self.size, height: Self.size)
-                .contentShape(.circle)
+                .frame(width: Self.hitSize, height: Self.hitSize)
+                .contentShape(.rect)
             }
             .buttonStyle(.pressable(scale: 0.85))
             .accessibilityLabel("第 \(dot.label) 組")
@@ -370,7 +378,8 @@ private struct SetDots: View {
                 .foregroundStyle(Theme.textPrimary)
                 .frame(width: Self.size, height: Self.size)
                 .overlay(Circle().strokeBorder(Theme.separator, style: StrokeStyle(lineWidth: 1.5, dash: [3, 2])))
-                .contentShape(.circle)
+                .frame(width: Self.hitSize, height: Self.hitSize)
+                .contentShape(.rect)
         }
         .buttonStyle(.pressable(scale: 0.85))
         .accessibilityLabel("新增一組")

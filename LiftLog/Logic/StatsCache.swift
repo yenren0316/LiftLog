@@ -60,6 +60,8 @@ nonisolated struct StatsSnapshot: Sendable {
     var categoryLastDates: [ExerciseCategory: Date] = [:]
     /// 「本週」卡最下面的提醒：很久沒練的分類（WeekCard.reminder）
     var weekReminder: WeekCard.Reminder?
+    /// 動作庫沒有可用動作時，「今天」直接引導到動作庫（CHANGE_23 §1）。
+    var hasAvailableExercises = false
     var nextPlan = PlanAnswers(dayType: .meLower, count: PlanDefaults.count(for: .meLower), cardio: false)
     /// 主項格的第一個建議和它的歷次紀錄：「下一次」卡的主項和建議重量（和建立菜單同一個 SlotAdvice）
     var suggestedMain: PlanExercise?
@@ -69,6 +71,8 @@ nonisolated struct StatsSnapshot: Sendable {
     /// 「下一次」卡（CHANGE_20 §1）：主項建議的原因、照建議開始時的動作（不含有氧），和建立菜單打開時的格子同一個函式
     var nextReason: String?
     var nextSequence: [String] = []
+    /// 只顯示能排進菜單的動作，打開菜單時仍用 nextPlan 的原始預設值。
+    var nextHasCardio = false
     var mainLifts: [UUID: MainLiftTrend] = [:]
     var balance = Balance()
     /// 近 12 週每週跑步機的分鐘數，由舊到新
@@ -139,10 +143,12 @@ nonisolated struct StatsSnapshot: Sendable {
         let planExercises = history.withLastDates(exercises)
         snapshot.recoveryBoundary = Recovery.nextBoundary(history.lastCompletedDates.values, now: now)
         snapshot.nextPlan = PlanDefaults.answers(history)
-        snapshot.suggestedMain = PlanRanking.suggestedMain(for: snapshot.nextPlan.dayType, exercises: planExercises,
-                                                           history: history, now: now)
-        snapshot.suggestedMainLogs = snapshot.suggestedMain.map { history.logs(for: $0.id) } ?? []
+        snapshot.hasAvailableExercises = exercises.contains { !$0.isArchived }
         let states = PlanRanking.resolve(answers: snapshot.nextPlan, picks: [:], exercises: planExercises, history: history, now: now)
+        // resolve 第一格就是建議主項，不需要再把候選排一次。
+        snapshot.suggestedMain = states.first?.selected
+        snapshot.suggestedMainLogs = snapshot.suggestedMain.map { history.logs(for: $0.id) } ?? []
+        snapshot.nextHasCardio = states.contains { $0.slot == .cardio && $0.selected != nil }
         snapshot.nextReason = states.first?.selected == nil ? nil : states.first?.candidates.reason
         snapshot.nextSequence = states.filter { $0.slot != .cardio }.compactMap { $0.selected?.name }
 

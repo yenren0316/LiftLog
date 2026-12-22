@@ -135,7 +135,7 @@
 - 顏色只用主題 token（`Theme.*`，定義在 `Shared/Theme.swift`）。新 token 要每個主題都有值，並加進 `ThemeTests`。
   - 每個顏色只有一個意思（CHANGE_13 §3，CHANGE_14 §2 修訂）：
     - 強調色只出現在按鈕、連結、選取的狀態、建議值、「下一次」的標記，以及單一數列的圖表（主項進步的迷你折線、體重、有氧、動作詳情的折線，用 `ChartEmphasis`）。
-    - 部位色 `Theme.lowerBody`／`upperBody` 是系統藍、系統橘（`BodyPart`，六個主題共用一份，直接用系統色、不寫死色碼），只出現在資料圖形上（格子、長條、圓點、圖例）。石墨藍、石墨青的強調色和下肢相近，石墨橙的強調色和上肢相近：刻意的，靠形狀區分。
+    - 部位色 `Theme.lowerBody`／`upperBody`（`BodyPart`）跟著主題換（CHANGE_23 §4），只出現在資料圖形上（格子、長條、圓點、圖例）。上下肢的色相差至少 60 度、和卡片的對比至少 3 比 1（`ThemeTests`）。
     - done 只用在完成的組；danger 是刪除和錯誤。
     - warning 只用在提醒和警示，而且每個地方都同時有圖示或文字，不只靠顏色（文字用 `Text.warning`，前面自動加 `exclamationmark.circle`）。
     - 其他資料（個人紀錄的數字、換算表、增減的正負號）、格線、座標軸和圖表上的文字用 textPrimary／textSecondary，不用綠黃紅表示好壞。今天的外框（本週卡的日曆）是主要文字色。
@@ -143,7 +143,7 @@
   - 可以點的卡片和列：`TapSurfaceStyle`（`.tapCard`／`.tapRow`／`.tapListRow`、`TapListRow`），不用列尾的「›」。
   - 主要按鈕：`PrimaryButton`（實體按鈕 `.tactile`，唇邊 `Theme.accentLip`，CHANGE_19 §1），不另做大按鈕。小按鈕：`.pressable`。
   - 確認：一律置中的 `.alert`，要有明確的「取消」。不用 confirmationDialog。
-  - 圖表的選取：`chartDateSelection`；單一數列的顏色和長條選取時變淡：`ChartEmphasis`。
+  - 圖表的選取：`chartDateSelection`；單一數列的顏色、長條只亮最新或選到的一段：`ChartEmphasis`。系統開關加 `.tint(Theme.switchOn)`。
   - 捲動內容裡的拖曳不用 SwiftUI 的 `DragGesture`（手指從它上面開始時整頁捲不動）：按住再拖用 `PressThenDragGesture`（CHANGE_10 §0-1）；左右撥的尺用系統的橫向 `ScrollView`（`WeightRuler`，CHANGE_21 §5-3 刪掉 `HorizontalDragGesture`）。
   - 休息畫面：`RestScreen`。休息中訓練畫面每次出現都先顯示它；顯示的條件是 `RestTimer.isRunning && !WorkoutCoordinator.restScreenHidden`（CHANGE_21 §4）。
   - 進行中的訓練只有「目前這組」面板（`CurrentSetPanel`，欄位是 `SetPanel`），其他動作縮成一列（`CollapsedExerciseRow`）；每一組的表格（`SetRow`）只在編輯過去的訓練（CHANGE_21 §1）。

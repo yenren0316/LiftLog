@@ -26,7 +26,9 @@ final class NewRecordUITests: XCTestCase {
         if back.waitForExistence(timeout: 5) { back.tap() }
         try await Task.sleep(for: .seconds(0.5))
         // 完成：其他沒打勾的組刪掉
-        app.navigationBars.buttons["完成"].firstMatch.tap()
+        let finish = app.navigationBars.buttons["finishWorkout"].firstMatch
+        XCTAssertEqual(finish.label, "結束訓練")
+        finish.tap()
         let deleteIncomplete = app.alerts.buttons["刪除未完成的組"]
         XCTAssertTrue(deleteIncomplete.waitForExistence(timeout: 5))
         deleteIncomplete.tap()

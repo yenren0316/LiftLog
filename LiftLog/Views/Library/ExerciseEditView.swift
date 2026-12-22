@@ -60,6 +60,7 @@ struct ExerciseEditView: View {
                                     if on { tags.insert(tag) } else { tags.remove(tag) }
                                 }
                             ))
+                            .tint(Theme.switchOn)
                         }
                     }
 
@@ -100,7 +101,7 @@ struct ExerciseEditView: View {
                     }
 
                     Section {
-                        Toggle("自訂休息時間", isOn: $customRest)
+                        Toggle("自訂休息時間", isOn: $customRest).tint(Theme.switchOn)
                         if customRest {
                             Stepper("\(restSeconds) 秒", value: $restSeconds, in: 15...600, step: 15)
                                 .monospacedDigit()
@@ -117,7 +118,7 @@ struct ExerciseEditView: View {
 
                     if exercise != nil {
                         Section {
-                            Toggle("封存", isOn: $isArchived)
+                            Toggle("封存", isOn: $isArchived).tint(Theme.switchOn)
                         } footer: {
                             Text("封存後不會出現在「該練什麼」，歷史紀錄會保留。合併與刪除請在動作庫長按該動作。")
                         }

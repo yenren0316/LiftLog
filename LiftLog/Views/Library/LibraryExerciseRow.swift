@@ -39,7 +39,7 @@ struct LibraryExerciseRow: View {
         }
         .swipeActions {
             Button(exercise.isArchived ? "取消封存" : "封存", action: toggleArchived)
-                .tint(exercise.isArchived ? Theme.accent : Theme.warning)
+                .tint(exercise.isArchived ? Theme.switchOn : Theme.warning)
         }
         .contextMenu {
             Button("合併到…", systemImage: "arrow.triangle.merge") { actions.mergeSource = exercise }

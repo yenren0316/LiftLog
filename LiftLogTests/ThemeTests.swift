@@ -6,30 +6,22 @@ import Testing
 
 struct ThemeTests {
     @Test func everyThemeHasEveryToken() {
-        #expect(AppTheme.allCases.count == 6)
+        #expect(AppTheme.allCases.count == 3)
         for theme in AppTheme.allCases {
             let tokens = theme.palette.tokens
-            #expect(tokens.count == 13, "\(theme)")
-            #expect(Set(tokens.map(\.name)).count == 13, "\(theme)")
+            #expect(tokens.count == 16, "\(theme)")
+            #expect(Set(tokens.map(\.name)).count == 16, "\(theme)")
             #expect(tokens.allSatisfy { $0.hex <= 0xFFFFFF }, "\(theme)")
         }
     }
 
     @Test func paletteValuesFollowTheSpecOrder() {
-        let orange = AppTheme.graphiteOrange.palette
-        #expect(orange.background == 0x111214 && orange.accent == 0xFF8A3D && orange.danger == 0xEF5350)
-        let blue = AppTheme.graphiteBlue.palette
-        #expect(blue.accent == 0x4C7DF0 && blue.onAccent == 0xFFFFFF)
-    }
-
-    @Test func everyThemeSharesTheGraphiteBase() {
-        let base = AppTheme.graphiteOrange.palette
-        for theme in AppTheme.allCases {
-            var palette = theme.palette
-            (palette.accent, palette.onAccent) = (base.accent, base.onAccent)
-            #expect(palette == base, "\(theme)")
-        }
+        let mist = AppTheme.mist.palette
+        #expect(mist.background == 0x09090C && mist.accent == 0x8C98FF && mist.danger == 0xF58787)
+        #expect(mist.lowerBody == 0x78D6CC && mist.upperBody == 0xF3A873 && mist.pressed == 0x38383E)
+        #expect(AppTheme.ivory.palette.accent == 0xF4F3FA && AppTheme.ember.palette.accent == 0xFF9130)
         #expect(Set(AppTheme.allCases.map(\.palette.accent)).count == AppTheme.allCases.count)
+        #expect(Set(AppTheme.allCases.map(\.title)).count == AppTheme.allCases.count)
     }
 
     /// 色相（0–360）和彩度（HSV）
@@ -80,38 +72,60 @@ struct ThemeTests {
         return byte(r) << 16 | byte(g) << 8 | byte(b)
     }
 
-    /// CHANGE_14 §2：部位色只有一份共用的定義，是系統的藍和橘，六個主題都一樣（主題沒有自己的部位色）
-    @MainActor
-    @Test func bodyColorsAreTheSameSystemColorsInEveryTheme() {
-        #expect(BodyPart.lower.uiColor == .systemBlue && BodyPart.upper.uiColor == .systemOrange)
+    @Test func everyAccentHasEnoughContrast() {
         for theme in AppTheme.allCases {
-            let names = theme.palette.tokens.map(\.name)
-            #expect(!names.contains("lowerBody") && !names.contains("upperBody"), "\(theme)")
+            let p = theme.palette
+            #expect(Self.contrast(p.onAccent, p.accent) >= 4.5)
+            for background in [p.background, p.card, p.field] {
+                #expect(Self.contrast(p.accent, background) >= 4.5)
+            }
         }
-        // 畫面用的 token 和日曆、長條的顏色都是這兩個系統色，不讀主題
-        #expect(Self.resolved(UIColor(Theme.lowerBody)) == Self.resolved(.systemBlue))
-        #expect(Self.resolved(UIColor(Theme.upperBody)) == Self.resolved(.systemOrange))
+    }
+
+    /// 畫面用的 token 和日曆、長條的顏色都是目前主題的部位色；「增加對比」時換成較亮的版本
+    @MainActor
+    @Test func bodyColorsFollowTheCurrentTheme() {
+        let palette = AppTheme.load().palette
+        #expect(Self.resolved(UIColor(Theme.lowerBody)) == palette.lowerBody)
+        #expect(Self.resolved(UIColor(Theme.upperBody)) == palette.upperBody)
         #expect(DayRegion.lower.swatch == .solid(.lower) && DayRegion.upper.swatch == .solid(.upper))
         #expect(DayRegion.full.swatch == .split(.lower, .upper) && DayRegion.cardio.swatch == .neutral)
-        // 不是寫死的色碼：系統開啟「增加對比」時會換成加強的版本
         for part in BodyPart.allCases {
-            #expect(Self.resolved(part.uiColor) != Self.resolved(part.uiColor, increased: true), "\(part)")
+            #expect(Self.resolved(part.uiColor, increased: true) == part.hex(in: palette, highContrast: true), "\(part)")
         }
     }
 
     /// CHANGE_14 §2：下肢和上肢的色相至少差 60 度；兩色和卡片背景的對比度至少 3:1（非文字元素），一般和「增加對比」都是
-    @MainActor
     @Test func bodyColorsAreDistinctAndVisibleOnCards() {
-        for increased in [false, true] {
-            let lower = Self.resolved(BodyPart.lower.uiColor, increased: increased)
-            let upper = Self.resolved(BodyPart.upper.uiColor, increased: increased)
-            #expect(Self.hueGap(lower, upper) >= 60, "增加對比 \(increased)：差 \(Self.hueGap(lower, upper)) 度")
-            for theme in AppTheme.allCases {
-                for (name, body) in [("下肢", lower), ("上肢", upper)] {
-                    let ratio = Self.contrast(body, theme.palette.card)
-                    #expect(ratio >= 3, "\(theme) \(name) 在卡片上只有 \(ratio):1（增加對比 \(increased)）")
+        for theme in AppTheme.allCases {
+            let p = theme.palette
+            for high in [false, true] {
+                let (lower, upper) = (BodyPart.lower.hex(in: p, highContrast: high), BodyPart.upper.hex(in: p, highContrast: high))
+                #expect(Self.hueGap(lower, upper) >= 60, "\(theme) 增加對比 \(high)：差 \(Self.hueGap(lower, upper)) 度")
+                for body in [lower, upper] {
+                    #expect(Self.contrast(body, p.card) >= 3, "\(theme) 增加對比 \(high)")
                 }
             }
+            for part in BodyPart.allCases {
+                #expect(Self.contrast(part.hex(in: p, highContrast: true), p.card) > Self.contrast(part.hex(in: p), p.card), "\(theme)")
+            }
+        }
+    }
+
+    /// 完成、提醒、刪除的文字和圖示在卡片上看得清楚
+    @Test func statusColorsHaveEnoughContrast() {
+        for theme in AppTheme.allCases {
+            let p = theme.palette
+            for color in [p.done, p.warning, p.danger] { #expect(Self.contrast(color, p.card) >= 4.5, "\(theme)") }
+        }
+    }
+
+    /// 開關的圓鈕是白色：打開時的底色要看得到圓鈕，只有象牙白需要換成較暗的顏色
+    @Test func switchKnobIsVisibleInEveryTheme() {
+        for theme in AppTheme.allCases {
+            let p = theme.palette
+            #expect(Self.contrast(p.switchOn, 0xFFFFFF) >= 1.5, "\(theme)")
+            #expect((p.switchOn == p.accent) == (theme != .ivory), "\(theme)")
         }
     }
 
@@ -127,30 +141,33 @@ struct ThemeTests {
     }
 
     @Test func storedIDsIncludingLegacyThemes() throws {
-        #expect(AppTheme(stored: nil) == .graphiteOrange)
-        #expect(AppTheme(stored: "graphitePurple") == .graphitePurple)
-        #expect(AppTheme(stored: "midnightBlue") == .graphiteBlue)
-        #expect(AppTheme(stored: "coolGray") == .graphiteBlue)
-        #expect(AppTheme(stored: "pureBlack") == .graphiteSilver)
-        #expect(AppTheme(stored: "warmSand") == .graphiteOrange)
-        #expect(AppTheme(stored: "nonsense") == .graphiteOrange)
+        for theme in AppTheme.allCases { #expect(AppTheme(stored: theme.rawValue) == theme) }
+        // 舊版的主題換成強調色相近的
+        for raw in ["graphiteOrange", "warmSand"] { #expect(AppTheme(known: raw) == .ember, "\(raw)") }
+        for raw in ["graphiteSilver", "pureBlack"] { #expect(AppTheme(known: raw) == .ivory, "\(raw)") }
+        for raw in ["midnightMint", "graphiteBlue", "graphitePurple", "graphitePink", "graphiteCyan", "midnightBlue", "coolGray"] {
+            #expect(AppTheme(known: raw) == .mist, "\(raw)")
+        }
+        // 沒有或不認得：用預設
+        #expect(AppTheme(known: "nonsense") == nil)
+        #expect(AppTheme(stored: nil) == .defaultTheme && AppTheme(stored: "nonsense") == .defaultTheme)
 
         let defaults = try #require(UserDefaults(suiteName: "ThemeTests.\(UUID().uuidString)"))
-        #expect(AppTheme.load(defaults) == .graphiteOrange)
-        defaults.set("graphitePink", forKey: AppTheme.storageKey)
-        #expect(AppTheme.load(defaults) == .graphitePink)
+        #expect(AppTheme.load(defaults) == .defaultTheme)
+        defaults.set(AppTheme.ember.rawValue, forKey: AppTheme.storageKey)
+        #expect(AppTheme.load(defaults) == .ember)
     }
 
     @Test func migratesLegacySettings() throws {
         let defaults = try #require(UserDefaults(suiteName: "ThemeTests.\(UUID().uuidString)"))
-        // 沒設定過：維持沒有設定（用預設的石墨橙）
+        // 沒設定過：維持沒有設定（用預設主題）
         AppTheme.migrateLegacySettings(defaults)
         #expect(defaults.string(forKey: AppTheme.storageKey) == nil)
 
         // 固定主題
         defaults.set("pureBlack", forKey: AppTheme.storageKey)
         AppTheme.migrateLegacySettings(defaults)
-        #expect(defaults.string(forKey: AppTheme.storageKey) == "graphiteSilver")
+        #expect(defaults.string(forKey: AppTheme.storageKey) == "ivory")
 
         // 跟隨系統外觀：用當時的深色主題，舊設定刪掉
         defaults.set("warmSand", forKey: AppTheme.storageKey)
@@ -158,13 +175,13 @@ struct ThemeTests {
         defaults.set("midnightBlue", forKey: "theme.dark")
         defaults.set("coolGray", forKey: "theme.light")
         AppTheme.migrateLegacySettings(defaults)
-        #expect(defaults.string(forKey: AppTheme.storageKey) == "graphiteBlue")
+        #expect(defaults.string(forKey: AppTheme.storageKey) == "mist")
         #expect(defaults.object(forKey: "theme.followSystem") == nil)
         #expect(defaults.object(forKey: "theme.dark") == nil && defaults.object(forKey: "theme.light") == nil)
 
         // 再跑一次不會變
         AppTheme.migrateLegacySettings(defaults)
-        #expect(defaults.string(forKey: AppTheme.storageKey) == "graphiteBlue")
+        #expect(defaults.string(forKey: AppTheme.storageKey) == "mist")
     }
 }
 
@@ -198,7 +215,7 @@ struct OffMainThreadRenderingTests {
             let l = [(p.accentLip >> 16) & 0xFF, (p.accentLip >> 8) & 0xFF, p.accentLip & 0xFF]
             #expect(zip(a, l).allSatisfy { abs(Double($1) - Double($0) * 0.62) <= 0.5 }, "\(theme)")
         }
-        #expect(AppTheme.graphiteOrange.palette.accentLip == 0x9E5626)
+        #expect(AppTheme.mist.palette.accentLip == 0x575E9E)
     }
 
     /// CHANGE_10 §4：按壓色比卡片亮、和輸入框分得開，每個主題都有

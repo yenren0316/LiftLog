@@ -33,6 +33,45 @@ struct TodayCardsTests {
 
     // MARK: 「下一次」卡
 
+    @Test func previewCountsOnlyAvailableExercises() {
+        func snapshot(_ exercises: [PlanExercise]) -> StatsSnapshot {
+            StatsSnapshot.make(history: PlanHistory([]), exercises: exercises, now: date(10, 26), calendar: calendar)
+        }
+        var archived = squat
+        archived.isArchived = true
+        #expect(!snapshot([]).hasAvailableExercises)
+        #expect(!snapshot([archived]).hasAvailableExercises)
+        let upperOnly = snapshot([bench])
+        #expect(upperOnly.hasAvailableExercises)
+        #expect(upperOnly.suggestedMain == nil)
+        let partial = snapshot([squat])
+        #expect(partial.nextPlan.count == 2)
+        #expect(partial.nextSequence == ["深蹲"])
+        guard case let .next(_, _, volume) = NextCard.content(active: nil, snapshot: partial, unit: .kg) else {
+            Issue.record("應顯示下一次菜單")
+            return
+        }
+        #expect(volume == "1 個動作")
+        #expect(NextCard.volumeLine(count: 0, cardio: true) == "跑步機 30 分鐘")
+        #expect(NextCard.volumeLine(count: 0, cardio: false).isEmpty)
+    }
+
+    @Test func weeklyStripMatchesTheGoalWithoutHidingCardioFromHistory() {
+        let now = date(10, 28)
+        let session = PlanHistory.Session(date: date(10, 27), items: [
+            PlanHistory.Item(exerciseID: UUID(), category: .cardio, role: .cardio, sets: [SetValues(minutes: 30, isCompleted: true)])
+        ])
+        for counts in [false, true] {
+            let snapshot = StatsSnapshot.make(history: PlanHistory([session]), exercises: [], now: now,
+                                              calendar: calendar, cardioOnlyCounts: counts)
+            let days = WeekCard.weeks(regions: snapshot.countedDays, now: now, count: 1, calendar: calendar).first?.days ?? []
+            #expect(days.count == 7)
+            #expect(days.filter { $0.region != nil }.count == snapshot.trainingStatus.thisWeek.days)
+            #expect(snapshot.trainingStatus.thisWeek.days == (counts ? 1 : 0))
+            #expect(snapshot.dayRegions[day(10, 27)] == .cardio)
+        }
+    }
+
     @Test func nextCardWithoutAWorkoutShowsThePlanDefaults() {
         let now = date(10, 26, 9)
         let history = PlanHistory([

@@ -12,7 +12,10 @@ final class TodayLayoutUITests: XCTestCase {
         XCTAssertTrue(next.waitForExistence(timeout: 15))
         try await Task.sleep(for: .seconds(1))
         XCTAssertTrue(app.navigationBars["今天"].exists, "標題是系統的導覽列")
-        XCTAssertTrue(next.label.contains("下一次") && next.label.contains("開始"), "沒有訓練時是下一次的建議：\(next.label)")
+        XCTAssertTrue(next.label.contains("下一次") && next.label.contains("查看菜單"), "沒有訓練時是下一次的建議：\(next.label)")
+        XCTAssertTrue(app.buttons["planDetails"].isHittable)
+        XCTAssertTrue(app.buttons["weekCard"].label.contains("天"), "本週摘要包含目標天數")
+        XCTAssertFalse(app.buttons["ringNode-meLower"].exists)
         attachScreenshot("V1_today")
         assertCardsFit(app, bottom: app.tabBars.firstMatch.frame.minY, name: "today_fit_idle")
     }
@@ -33,6 +36,7 @@ final class TodayLayoutUITests: XCTestCase {
         let next = app.buttons["nextCard"].firstMatch
         XCTAssertTrue(next.label.contains("進行中") && next.label.contains("繼續"), "有進行中的訓練時顯示這次的訓練：\(next.label)")
         XCTAssertFalse(next.label.contains("主項"), "不顯示下一次的建議：\(next.label)")
+        XCTAssertFalse(app.buttons["planDetails"].exists)
         attachScreenshot("V2_today_active")
         assertCardsFit(app, bottom: min(app.tabBars.firstMatch.frame.minY, bar.frame.minY), name: "today_fit_active")
 

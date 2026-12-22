@@ -69,10 +69,8 @@ struct WorkoutView: View {
                     RestTimerMenu(defaultSeconds: session.orderedItems.last?.restSeconds ?? 90)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("完成", action: finishTapped)
-                        .buttonStyle(.borderedProminent)
-                        .tint(Theme.accent)
-                        .foregroundStyle(Theme.onAccent)
+                    Button("結束訓練", action: finishTapped)
+                        .accessibilityIdentifier("finishWorkout")
                 }
             }
             .alert("捨棄這次訓練？", isPresented: $confirmingDiscard) {
@@ -85,12 +83,12 @@ struct WorkoutView: View {
             } message: {
                 Text("這次訓練的所有組都會刪除，無法復原。")
             }
-            .alert("還有沒打勾的組", isPresented: $askingIncomplete) {
+            .alert("還有未完成的組", isPresented: $askingIncomplete) {
                 Button("刪除未完成的組", role: .destructive) { finish(.deleteIncomplete) }
                 Button("全部標為完成") { finish(.completeAll) }
                 Button("取消", role: .cancel) {}
             } message: {
-                Text("全部標為完成時，沒填的欄位用灰字的預填值；連預填值都沒有的組會刪除。")
+                Text("全部標為完成時，沒填的欄位會用預填值。資料仍不足的組會刪除。")
             }
         }
     }

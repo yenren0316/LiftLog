@@ -4,7 +4,7 @@ import UIKit
 import Testing
 @testable import LiftLog
 
-/// CHANGE_14 §3：單一數列的圖表用強調色；長條圖選取時其他長條變淡，取消選取後恢復
+/// CHANGE_14 §3：單一數列的圖表用強調色；長條圖只有重點的那一根維持原色（CHANGE_23 §4）
 @MainActor
 struct ChartEmphasisTests {
     /// 顏色的 0xRRGGBB 和不透明度（App 固定深色）
@@ -22,19 +22,16 @@ struct ChartEmphasisTests {
         #expect(rgba(ChartEmphasis.series).alpha == 1)
     }
 
-    @Test func barsDimTheOthersWhileOneIsSelected() {
-        let accent = AppTheme.load().palette.accent
-        // 沒有選取：全部都是強調色
-        let idle = rgba(ChartEmphasis.bar(isSelected: false, hasSelection: false))
-        #expect(idle.hex == accent && idle.alpha == 1)
-        // 選取時：選到的那一根維持強調色，其他的變淡（約 40%）
-        let selected = rgba(ChartEmphasis.bar(isSelected: true, hasSelection: true))
-        #expect(selected.hex == accent && selected.alpha == 1)
-        let other = rgba(ChartEmphasis.bar(isSelected: false, hasSelection: true))
-        #expect(other.hex == accent && abs(other.alpha - 0.4) < 0.01)
-        // 取消選取後恢復：和沒有選取一樣
-        let restored = rgba(ChartEmphasis.bar(isSelected: false, hasSelection: false))
-        #expect(restored.hex == idle.hex && restored.alpha == idle.alpha)
+    @Test func barsHighlightTheLatestOrTheSelectedOne() {
+        func opacities(selected: Int?) -> [Double] {
+            (0..<4).map { ChartEmphasis.barOpacity(index: $0, selected: selected, count: 4) }
+        }
+        let dim = ChartEmphasis.dimmedOpacity
+        // 沒有選取：最新一段（最右邊）維持原色
+        #expect(opacities(selected: nil) == [dim, dim, dim, 1])
+        // 選取時：只有選到的那一根，最新一段也變淡
+        #expect(opacities(selected: 1) == [dim, 1, dim, dim])
+        #expect(opacities(selected: 3) == [dim, dim, dim, 1])
         // 折線圖：選到的那一點放大
         #expect(ChartEmphasis.selectedPointSize > ChartEmphasis.pointSize * 2)
     }

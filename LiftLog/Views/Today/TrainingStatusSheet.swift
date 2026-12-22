@@ -4,7 +4,7 @@ import UIKit
 
 /// 「訓練狀態」浮窗（CHANGE_10 §3）：點今天的日曆卡打開。高度等於內容的高度（CHANGE_11 §7，拿掉半高）：
 /// 量捲動內容的高度加上標題列，打開就看得到全部；超過螢幕（例如系統字級很大）時用全高，內容可以捲動。
-/// 本週三行；輪替狀態四列（ME 下肢、ME 上肢、DE 下肢、DE 上肢）。數字都從 StatsCache 讀（TrainingStatus）
+/// 本週三行與完整日曆；輪替狀態四列（ME 下肢、ME 上肢、DE 下肢、DE 上肢）。數字都從 StatsCache 讀（TrainingStatus）
 struct TrainingStatusSheet: View {
     @Environment(StatsCache.self) private var stats
     /// 每週目標：設定過就用設定的，沒設定過用近 12 週的平均（CHANGE_09 §1）
@@ -59,6 +59,11 @@ struct TrainingStatusSheet: View {
             Text("上週同期：\(last.days) 天・\(last.sets) 組")
                 .font(.subheadline.monospacedDigit())
                 .foregroundStyle(Theme.textSecondary)
+            if !stats.snapshot.dayRegions.isEmpty {
+                Divider().overlay(Theme.separator).padding(.vertical, 4)
+                WeekCalendar(regions: stats.snapshot.dayRegions, now: stats.snapshot.now)
+                RegionLegend(style: .cells)
+            }
         }
         .card(padding: 16)
     }

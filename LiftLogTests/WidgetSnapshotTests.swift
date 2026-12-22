@@ -22,7 +22,7 @@ struct WidgetSnapshotTests {
     }
 
     @Test func neverTrained() {
-        let snapshot = WidgetSnapshot.make(history: PlanHistory([]), activeStartedAt: nil, theme: .graphiteOrange)
+        let snapshot = WidgetSnapshot.make(history: PlanHistory([]), activeStartedAt: nil, theme: .ember)
         #expect(snapshot.lastSessionDate == nil && snapshot.lastRegion == nil)
         #expect(snapshot.daysSinceLast(at: date(25), calendar: calendar) == nil)
         #expect(snapshot.lastSummary(calendar: calendar) == nil)
@@ -38,7 +38,7 @@ struct WidgetSnapshotTests {
             session(23, .upper, [.maxEffort, .pull, .cardio], dayType: .meUpper),
             session(20, .lower, [.maxEffort, .lowerAssist, .core], dayType: .meLower),
         ])
-        var snapshot = WidgetSnapshot.make(history: history, activeStartedAt: nil, theme: .graphiteOrange)
+        var snapshot = WidgetSnapshot.make(history: history, activeStartedAt: nil, theme: .ember)
         #expect(snapshot.lastSessionDate == date(23))
         #expect(snapshot.lastRegion == .upper && snapshot.lastDayType == .meUpper)
         #expect(snapshot.lastSummary(calendar: calendar) == "ME 上肢・10/23")
@@ -54,7 +54,7 @@ struct WidgetSnapshotTests {
     }
 
     @Test func daysCountCalendarDays() {
-        var snapshot = WidgetSnapshot.make(history: PlanHistory([]), activeStartedAt: nil, theme: .graphiteOrange)
+        var snapshot = WidgetSnapshot.make(history: PlanHistory([]), activeStartedAt: nil, theme: .ember)
         snapshot.lastSessionDate = date(24, 23, 30)
         #expect(snapshot.daysSinceLast(at: date(24, 23, 59), calendar: calendar) == 0)
         #expect(WidgetSnapshot.daysText(0) == "今天")
@@ -70,7 +70,7 @@ struct WidgetSnapshotTests {
     @Test func inProgress() {
         let started = date(25, 18, 5)
         let snapshot = WidgetSnapshot.make(history: PlanHistory([session(23, .upper, [.push])]),
-                                           activeStartedAt: started, theme: .graphiteOrange)
+                                           activeStartedAt: started, theme: .ember)
         #expect(snapshot.isInProgress)
         #expect(snapshot.startedAt == started)
         // 進行中仍保留上次已完成的訓練
@@ -78,22 +78,22 @@ struct WidgetSnapshotTests {
     }
 
     @Test func themeAndPalette() {
-        var snapshot = WidgetSnapshot.make(history: PlanHistory([]), activeStartedAt: nil, theme: .graphitePurple)
-        #expect(snapshot.themeID == "graphitePurple")
-        #expect(WidgetSnapshot.palette(for: snapshot) == AppTheme.graphitePurple.palette)
+        var snapshot = WidgetSnapshot.make(history: PlanHistory([]), activeStartedAt: nil, theme: .ivory)
+        #expect(snapshot.themeID == "ivory")
+        #expect(WidgetSnapshot.palette(for: snapshot) == AppTheme.ivory.palette)
 
         // App 更新後還沒開過：舊快照的主題對應到新主題；跟隨系統外觀的舊快照沒有 themeID
-        snapshot.themeID = "midnightBlue"
-        #expect(WidgetSnapshot.palette(for: snapshot) == AppTheme.graphiteBlue.palette)
+        snapshot.themeID = "graphiteOrange"
+        #expect(WidgetSnapshot.palette(for: snapshot) == AppTheme.ember.palette)
         snapshot.themeID = nil
-        #expect(WidgetSnapshot.palette(for: snapshot) == AppTheme.graphiteOrange.palette)
+        #expect(WidgetSnapshot.palette(for: snapshot) == AppTheme.defaultTheme.palette)
 
-        // 讀不到快照：石墨橙
-        #expect(WidgetSnapshot.palette(for: nil) == AppTheme.graphiteOrange.palette)
+        // 讀不到快照：預設主題
+        #expect(WidgetSnapshot.palette(for: nil) == AppTheme.defaultTheme.palette)
     }
 
     @Test func statusAndLink() {
-        var snapshot = WidgetSnapshot.make(history: PlanHistory([]), activeStartedAt: nil, theme: .graphiteOrange)
+        var snapshot = WidgetSnapshot.make(history: PlanHistory([]), activeStartedAt: nil, theme: .ember)
         #expect(snapshot.status(at: date(25), calendar: calendar) == .neverTrained)
         // 沒有訓練時點小工具回到「今天」；建立菜單用右上角的＋
         #expect(snapshot.link == .today)
@@ -115,7 +115,7 @@ struct WidgetSnapshotTests {
 
     @Test func lockScreenTexts() {
         var snapshot = WidgetSnapshot.make(history: PlanHistory([session(23, .upper, [.push], dayType: .deUpper)]),
-                                           activeStartedAt: nil, theme: .graphiteOrange)
+                                           activeStartedAt: nil, theme: .ember)
         #expect(snapshot.inlineText(at: date(25), calendar: calendar) == "上次訓練 2 天前・今天 ME 下肢")
         #expect(snapshot.rectangularFirstLine(days: 2) == "上次：2 天前・DE 上肢")
         // 今天已經練過：建議是下一次的
@@ -135,7 +135,7 @@ struct WidgetSnapshotTests {
 
     @Test func storeWritesOnlyWhenChanged() throws {
         let defaults = try #require(UserDefaults(suiteName: "WidgetSnapshotTests.\(UUID().uuidString)"))
-        var snapshot = WidgetSnapshot.make(history: PlanHistory([]), activeStartedAt: nil, theme: .graphiteOrange)
+        var snapshot = WidgetSnapshot.make(history: PlanHistory([]), activeStartedAt: nil, theme: .ember)
         #expect(WidgetSnapshotStore.save(snapshot, to: defaults))
         #expect(!WidgetSnapshotStore.save(snapshot, to: defaults))
         #expect(WidgetSnapshotStore.load(from: defaults) == snapshot)

@@ -2,10 +2,10 @@ import SwiftUI
 import UIKit
 
 // 部位的顏色（CHANGE_08 §3、§4）：「今天」本週卡的點點日曆（CHANGE_14 §1）和歷程「訓練頻率」的長條共用。
-// 顏色是六個主題共用的系統色（BodyPart，CHANGE_14 §2）
+// 顏色是目前主題的部位色（BodyPart，CHANGE_23 §4）
 
 extension DayRegion {
-    /// 依 swatch 的顏色：全身沿對角線各一半；有氧與其他 textSecondary 40%
+    /// 依 swatch 的顏色：全身沿對角線各一半；有氧與其他 textSecondary 65%
     var fill: AnyShapeStyle {
         switch swatch {
         case .solid(let part): AnyShapeStyle(part.color)
@@ -13,7 +13,7 @@ extension DayRegion {
             AnyShapeStyle(LinearGradient(stops: [.init(color: first.color, location: 0.5),
                                                  .init(color: second.color, location: 0.5)],
                                          startPoint: .topLeading, endPoint: .bottomTrailing))
-        case .neutral: AnyShapeStyle(Theme.textSecondary.opacity(0.4))
+        case .neutral: AnyShapeStyle(Theme.textSecondary.opacity(0.65))
         }
     }
 
@@ -27,7 +27,7 @@ extension DayRegion {
     static let stackOrder: [DayRegion] = [.lower, .upper, .full, .cardio]
 }
 
-/// 全身的斜紋：兩個系統色先依畫面的環境（深色、增加對比）解析，再畫成一格 45 度的圖案。
+/// 全身的斜紋：兩個部位色先依畫面的環境（深色、增加對比）解析，再畫成一格 45 度的圖案。
 /// SwiftUI 可能在背景的繪製執行緒解析樣式，所以不綁在主執行緒
 nonisolated struct RegionStripes: ShapeStyle {
     var first: BodyPart

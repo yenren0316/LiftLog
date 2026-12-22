@@ -1,7 +1,7 @@
 import XCTest
 import UIKit
 
-/// CHANGE_21 §2：面板的重量和次數一律是主要文字色（textPrimary #F3F3F4），灰字預填的值也是（CHANGE_19～20 預填是次要文字色 #9C9DA3）。
+/// CHANGE_21 §2：面板的重量和次數一律是主要文字色（textPrimary #F7F7F8），灰字預填的值也是（CHANGE_19～20 預填是次要文字色 #9C9DA3）。
 /// 示範訓練的臥推第 1 組沒有輸入，大字 55 和次數 8 都是上一次的預填：截圖量那兩個數字最亮的像素
 @MainActor
 final class PanelColorUITests: XCTestCase {
@@ -20,7 +20,7 @@ final class PanelColorUITests: XCTestCase {
         let scale = CGFloat(image.width) / app.frame.width
         for (field, name) in [(weight, "重量"), (reps, "次數")] {
             let brightest = try brightestGray(in: field.frame, of: image, scale: scale)
-            // 主要文字色約 243，次要文字色約 157（反鋸齒只會更暗）
+            // 主要文字色約 246，次要文字色約 184（反鋸齒只會更暗）
             XCTAssertGreaterThan(brightest, 225, "\(name)的數字要是主要文字色：最亮 \(brightest)")
         }
         attachScreenshot("V4_panel_white_numbers")

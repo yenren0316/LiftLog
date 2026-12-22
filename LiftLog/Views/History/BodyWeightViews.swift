@@ -4,6 +4,7 @@ import Charts
 
 /// 體重卡（歷程的統計，CHANGE_07 D-2）：最新體重、和 30 天前的差距、折線圖（含 7 日平均），單位跟隨全域設定
 struct BodyWeightCard: View {
+    @Binding var expanded: StatsDetail?
     @Query(sort: \BodyWeight.date) private var records: [BodyWeight]
     @AppStorage(WeightUnit.storageKey) private var unit: WeightUnit = .kg
     @State private var range: ChartRange = .sixMonths
@@ -13,45 +14,52 @@ struct BodyWeightCard: View {
 
     var body: some View {
         let entries = BodyWeightLog.perDay(records.map { BodyWeightLog.Entry(date: $0.date, kg: $0.kg) })
-        let shown = BodyWeightLog.filter(entries, range: range)
-        let average = BodyWeightLog.movingAverage(entries).filter { e in shown.contains { $0.date == e.date } }
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("體重").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.textSecondary)
-                Spacer()
-                Button { entry = BodyWeightEntryRequest(date: .now) } label: { Image(systemName: "plus.circle.fill").font(.title3) }
-                    .accessibilityLabel("記錄體重")
-                    .buttonStyle(.pressable)
-                    .foregroundStyle(Theme.accent)
-            }
-            if let latest = entries.last {
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Text(unit.formatWithUnit(kg: latest.kg)).font(.title.bold().monospacedDigit())
-                    if let change = BodyWeightLog.change(entries) {
-                        Text("近 30 天 \(change >= 0 ? "+" : "−")\(unit.format(kg: abs(change))) \(unit.symbol)")
-                            .font(.subheadline.monospacedDigit())
-                            .foregroundStyle(Theme.textSecondary)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                if let latest = entries.last {
+                    StatsToggle(detail: .weight, expanded: $expanded) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("體重").font(.headline)
+                            Text(latest.date.shortDate).font(.caption).foregroundStyle(Theme.textSecondary)
+                        }
+                        Spacer(minLength: 0)
+                        VStack(alignment: .trailing, spacing: 4) {
+                            Text(unit.formatWithUnit(kg: latest.kg)).font(.headline.monospacedDigit())
+                            if let change = BodyWeightLog.change(entries) {
+                                Text("近 30 天 \(change >= 0 ? "+" : "−")\(unit.formatWithUnit(kg: abs(change)))")
+                                    .font(.caption.monospacedDigit()).foregroundStyle(Theme.textSecondary)
+                            }
+                        }
                     }
+                } else {
+                    Text("記錄體重").font(.headline)
                     Spacer()
-                    Text(latest.date.shortDate).font(.caption).foregroundStyle(Theme.textSecondary)
                 }
+                Button { entry = BodyWeightEntryRequest(date: .now) } label: {
+                    Image(systemName: "plus.circle.fill").font(.title2)
+                        .frame(width: 44, height: 44).contentShape(.rect)
+                }
+                .accessibilityLabel("記錄體重")
+                .buttonStyle(.pressable)
+                .foregroundStyle(Theme.accent)
+            }
+            if !entries.isEmpty && expanded == .weight {
+                let shown = BodyWeightLog.filter(entries, range: range)
                 Picker("範圍", selection: $range.animation(.tap)) {
                     ForEach(ChartRange.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 if shown.count >= 2 {
+                    let dates = Set(shown.map(\.date))
+                    let average = BodyWeightLog.movingAverage(entries).filter { dates.contains($0.date) }
                     chart(shown, average: average)
                 } else {
-                    Text("這段期間的紀錄不足，無法畫圖").font(.subheadline).foregroundStyle(Theme.textSecondary)
-                        .frame(maxWidth: .infinity, minHeight: 80)
+                    Text("這段期間至少需要兩筆紀錄才能看趨勢。").font(.subheadline).foregroundStyle(Theme.textSecondary)
                 }
-            } else {
-                Text("還沒有體重紀錄。按右上角的＋記錄，或從健康 App 帶入。")
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.textSecondary)
             }
         }
-        .card(padding: 16)
+        .onChange(of: expanded) { selected = nil }
+        .onChange(of: range) { selected = nil }
         .sheet(item: $entry) { BodyWeightEntrySheet(date: $0.date) }
         #if DEBUG
         // 開發用：-openWeightEntry YES 打開記錄體重

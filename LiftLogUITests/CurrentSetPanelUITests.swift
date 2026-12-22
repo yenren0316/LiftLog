@@ -18,6 +18,13 @@ final class CurrentSetPanelUITests: XCTestCase {
         XCTAssertTrue(ruler.waitForExistence(timeout: 5), "目前這組有重量尺")
         XCTAssertTrue(dot(app, "第 1 組", "目前這組").exists, "目前這組是第 1 組")
         XCTAssertTrue(app.buttons["addSetDot"].exists, "圓點最後是「＋」")
+        let first = dot(app, "第 1 組", "目前這組")
+        let second = dot(app, "第 2 組", "還沒做")
+        for button in [first, second, app.buttons["addSetDot"]] {
+            XCTAssertGreaterThanOrEqual(button.frame.width, 44)
+            XCTAssertGreaterThanOrEqual(button.frame.height, 44)
+        }
+        XCTAssertFalse(first.frame.intersects(second.frame))
         let previous = app.descendants(matching: .any)["previousSet"].firstMatch
         XCTAssertTrue(previous.exists && previous.label.hasPrefix("上一次 "), "要有「上一次」：\(previous.label)")
         let upNext = app.buttons["upNext"]

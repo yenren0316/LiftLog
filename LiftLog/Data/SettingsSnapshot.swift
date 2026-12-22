@@ -37,7 +37,7 @@ nonisolated struct SettingsSnapshot: Codable, Equatable, Sendable {
             roundOtherLbs: double(RoundingSteps.otherLbsKey, RoundingSteps.otherLbsDefault),
             autoRestTimer: bool(WorkoutService.autoRestKey, true),
             liveActivity: bool(LiveActivityController.enabledKey, true),
-            theme: defaults.string(forKey: AppTheme.storageKey) ?? AppTheme.graphiteOrange.rawValue
+            theme: defaults.string(forKey: AppTheme.storageKey) ?? AppTheme.defaultTheme.rawValue
         )
     }
 
@@ -57,6 +57,7 @@ nonisolated struct SettingsSnapshot: Codable, Equatable, Sendable {
         defaults.set(roundOtherLbs, forKey: RoundingSteps.otherLbsKey)
         defaults.set(autoRestTimer, forKey: WorkoutService.autoRestKey)
         defaults.set(liveActivity, forKey: LiveActivityController.enabledKey)
-        if AppTheme(rawValue: theme) != nil { defaults.set(theme, forKey: AppTheme.storageKey) }
+        // 舊備份的主題換成相近的新主題，不認得的維持目前的設定
+        if let known = AppTheme(known: theme) { defaults.set(known.rawValue, forKey: AppTheme.storageKey) }
     }
 }

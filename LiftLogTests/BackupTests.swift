@@ -168,7 +168,7 @@ struct BackupTests {
         source.set(5.0, forKey: RoundingSteps.otherLbsKey)
         source.set(false, forKey: WorkoutService.autoRestKey)
         source.set(false, forKey: LiveActivityController.enabledKey)
-        source.set(AppTheme.graphiteBlue.rawValue, forKey: AppTheme.storageKey)
+        source.set(AppTheme.ivory.rawValue, forKey: AppTheme.storageKey)
         let context = try makeContext()
         let data = try BackupService.makeBackup(from: context, migrations: DataMigrations.all.map(\.id),
                                                 settings: .read(from: source)).encode()
@@ -187,7 +187,20 @@ struct BackupTests {
         #expect(target.double(forKey: RoundingSteps.barbellKgKey) == 5)
         #expect(target.object(forKey: WorkoutService.autoRestKey) as? Bool == false)
         #expect(target.object(forKey: LiveActivityController.enabledKey) as? Bool == false)
-        #expect(target.string(forKey: AppTheme.storageKey) == AppTheme.graphiteBlue.rawValue)
+        #expect(target.string(forKey: AppTheme.storageKey) == AppTheme.ivory.rawValue)
+    }
+
+    /// 舊備份的主題換成相近的新主題；不認得的主題維持目前的設定
+    @Test func oldBackupThemesMapToTheNewOnes() throws {
+        let target = try makeDefaults()
+        target.set(AppTheme.ivory.rawValue, forKey: AppTheme.storageKey)
+        var settings = SettingsSnapshot.read(from: target)
+        settings.theme = "nonsense"
+        settings.apply(to: target)
+        #expect(target.string(forKey: AppTheme.storageKey) == "ivory")
+        settings.theme = "graphiteOrange"
+        settings.apply(to: target)
+        #expect(target.string(forKey: AppTheme.storageKey) == "ember")
     }
 
     /// 沒設定過每週目標（用自動的值）：備份裡是 nil，還原時拿掉目前的設定，回到自動
@@ -214,7 +227,7 @@ struct BackupTests {
         let target = try makeDefaults()
         target.set(5, forKey: WeeklyGoal.goalKey)
         target.set(WeightUnit.lbs.rawValue, forKey: WeightUnit.storageKey)
-        target.set(AppTheme.graphitePink.rawValue, forKey: AppTheme.storageKey)
+        target.set(AppTheme.ember.rawValue, forKey: AppTheme.storageKey)
         let before = SettingsSnapshot.read(from: target)
         let context = try makeContext()
         try DataMigrations.restore(file, into: context, defaults: target, backupFolder: makeFolder())

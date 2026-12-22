@@ -217,16 +217,17 @@ struct Chip: View {
     }
 }
 
-/// 強調色的小膠囊：只用在建議和「下一次」（CHANGE_13 §3）
+/// 強調色字的小膠囊：只用在建議和「下一次」（CHANGE_13 §3）。底色和輸入框相同，不搶主要按鈕（CHANGE_23 §4）
 struct AccentChip: View {
     var text: String
+    var font: Font = .caption.weight(.bold)
 
     var body: some View {
         Text(text)
-            .font(.caption.weight(.bold))
-            .foregroundStyle(Theme.onAccent)
+            .font(font)
+            .foregroundStyle(Theme.accent)
             .padding(.horizontal, 8).padding(.vertical, 3)
-            .background(Theme.accent, in: .capsule)
+            .background(Theme.field, in: .capsule)
     }
 }
 
