@@ -198,14 +198,16 @@ def rotation_pool(data, day_type):
     return sorted(pool, key=lambda e: e[key])
 
 
-def last_main(data, day_type):
-    """同日型最近一次訓練中角色為 ME 主項或 DE 主項的動作"""
+def last_main(data, day_type, ids):
+    """同日型最近一次訓練中角色為 ME 主項或 DE 主項的動作；CHANGE_22 §1：主項不在輪替表裡（替代）的訓練跳過"""
     for s in data.sessions:
         if s["dayType"] != day_type:
             continue
         for it in s["items"]:
             if it["role"] in ("maxEffort", "dynamicEffort") and it["sets"]:
-                return it["exercise"]
+                if it["exercise"]["id"] in ids:
+                    return it["exercise"]
+                break
     return None
 
 
@@ -238,8 +240,8 @@ def next_main(data, day_type, now, done):
     pool = rotation_pool(data, day_type)
     if not pool:
         return None
-    last = last_main(data, day_type)
     ids = [e["id"] for e in pool]
+    last = last_main(data, day_type, ids)
     start = 0 if last is None or last["id"] not in ids else ids.index(last["id"]) + 1
     order = [pool[(start + k) % len(pool)] for k in range(len(pool))]
     for e in order:

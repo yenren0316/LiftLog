@@ -100,8 +100,8 @@ struct PlanTests {
         let main = candidates(.maxEffort, .meLower, history: history)
         #expect(names(main) == ["傳統硬舉", "前蹲舉", "槓鈴早安式", "六角槓硬舉", "相撲硬舉", "深蹲"])
         #expect(main.reason == "輪替的下一個（上次：深蹲）")
-        // 最多顯示 5 個，深蹲排第 6 不顯示
-        #expect(!main.items.prefix(PlanRanking.visibleCount).contains { $0.exercise.name == "深蹲" })
+        // 內建的「主」都在輪替表裡，沒有替代
+        #expect(main.substitutes.isEmpty)
     }
 
     @Test func scenario3CardioOnlyDoesNotAdvance() {
@@ -127,10 +127,10 @@ struct PlanTests {
         #expect(states.map(\.slot) == [.maxEffort, .lowerAssist])
         #expect(states[0].selected?.name == "深蹲")
         let assist = states[1].candidates
-        let shown = assist.items.prefix(PlanRanking.visibleCount).map(\.exercise)
+        let shown = assist.items.map(\.exercise)
         #expect(shown.prefix(3).allSatisfy { $0.category == .hipDominant })
         #expect(shown.first?.name == "單腳 RDL")
-        #expect(shown.suffix(2).allSatisfy { $0.category == .kneeDominant && $0.has(.unilateral) })
+        #expect(shown.suffix(3).allSatisfy { $0.category == .kneeDominant && $0.has(.unilateral) })
         #expect(assist.reason == "主項是膝主導，換髖主導・單邊")
     }
 

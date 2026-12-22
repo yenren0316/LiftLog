@@ -217,12 +217,14 @@ nonisolated struct RankedCandidates: Equatable, Sendable {
     var items: [PlanCandidate]
     /// 第一個（建議）的原因
     var reason: String?
+    /// 主項格的替代（CHANGE_22 §1）：不在輪替表裡、器材被占用時改做的動作，排在輪替表後面，永遠不當建議
+    var substitutes: [PlanCandidate] = []
+
+    /// 這一格可以選的全部：輪替表（或候選池）＋替代
+    var all: [PlanCandidate] { items + substitutes }
 }
 
 nonisolated enum PlanRanking {
-    /// 建立菜單每格最多顯示幾個候選
-    static let visibleCount = 5
-
     /// 某個日型主項格的第一個建議：「下一次」卡的建議主項、建立菜單主項格預設選的、「訓練狀態」的下次主項都用這個
     static func suggestedMain(for dayType: DayType, exercises: [PlanExercise], history: PlanHistory, now: Date = .now) -> PlanExercise? {
         candidates(for: Slot.main(for: dayType), dayType: dayType, exercises: exercises.filter { !$0.isArchived },
@@ -246,7 +248,10 @@ nonisolated enum PlanRanking {
         case .maxEffort, .dynamicEffort:
             guard let dayType else { return ranked(sortedByStaleness(pool.filter { $0.has(.main) })) { _ in nil } }
             let suggestion = Rotation(slot: slot, dayType: dayType, exercises: pool, history: history).suggestion(now: now)
-            return ranked(suggestion.order) { _ in suggestion.reason }
+            var result = ranked(suggestion.order) { _ in suggestion.reason }
+            result.substitutes = Recovery.deferringRecent(substitutes(for: slot, dayType: dayType, pool: pool), now: now)
+                .map { PlanCandidate(exercise: $0, daysSince: Recency.daysSince($0.lastDate, now: now)) }
+            return result
 
         case .lowerAssist:
             let list = pool.filter { $0.category.isLower && !$0.has(.main) && !$0.has(.explosive) }
@@ -291,6 +296,17 @@ nonisolated enum PlanRanking {
             let list = pool.filter { $0.category == .cardio }.sorted { ($0.name == "跑步機" ? 0 : 1) < ($1.name == "跑步機" ? 0 : 1) }
             return ranked(list) { _ in "固定是跑步機" }
         }
+    }
+
+    /// 主項格的替代（CHANGE_22 §1）：同一個上下肢、不在這張輪替表裡的動作，最久沒做的在前。
+    /// ME 只列有「主」標籤的（可以安全衝大重量），DE 只列有「爆」標籤的；使用者自己新增的動作加上標籤就會出現
+    static func substitutes(for slot: Slot, dayType: DayType, pool: [PlanExercise]) -> [PlanExercise] {
+        let isME = slot == .maxEffort
+        return sortedByStaleness(pool.filter {
+            (dayType.isLower ? $0.category.isLower : $0.category.isUpper)
+                && (isME ? $0.meRotation : $0.deRotation) == nil
+                && $0.has(isME ? .main : .explosive)
+        })
     }
 
     /// 依優先條件排序，條件相同時最久沒做的在前（沒練過算最久），再依名稱
@@ -362,7 +378,7 @@ nonisolated enum PlanRanking {
     }
 
     private static func pick(_ id: UUID?, from ranked: RankedCandidates) -> PlanExercise? {
-        id.flatMap { id in ranked.items.first { $0.id == id }?.exercise } ?? ranked.items.first?.exercise
+        id.flatMap { id in ranked.all.first { $0.id == id }?.exercise } ?? ranked.items.first?.exercise
     }
 }
 
@@ -374,7 +390,7 @@ nonisolated struct Rotation {
     let slot: Slot
     /// 輪替表，依順序
     let table: [PlanExercise]
-    /// 同日型最近一次訓練的主項（不在輪替表裡時為 nil）
+    /// 同日型最近一次、主項在輪替表裡的訓練的主項（CHANGE_22 §1：主項是替代的訓練跳過，輪替停在原來的位置）；都沒有時為 nil
     let last: PlanExercise?
 
     init(slot: Slot, dayType: DayType, exercises: [PlanExercise], history: PlanHistory) {
@@ -383,14 +399,15 @@ nonisolated struct Rotation {
         table = exercises
             .filter { order($0) != nil && (dayType.isLower ? $0.category.isLower : !$0.category.isLower) }
             .sorted { order($0)! < order($1)! }
-        let lastID = Self.lastMainID(dayType: dayType, history: history)
+        let lastID = Self.lastMainID(dayType: dayType, history: history, in: Set(table.map(\.id)))
         last = table.first { $0.id == lastID }
     }
 
-    /// 上次主項：同日型最近一次有主項的訓練中，角色為 ME 主項或 DE 主項的動作
-    static func lastMainID(dayType: DayType, history: PlanHistory) -> UUID? {
+    /// 上次主項：同日型最近一次有主項的訓練中，角色為 ME 主項或 DE 主項的動作；table 有值時只看主項在裡面的訓練
+    static func lastMainID(dayType: DayType, history: PlanHistory, in table: Set<UUID>? = nil) -> UUID? {
         for session in history.sessions where session.dayType == dayType {
-            if let main = session.items.first(where: { $0.role == .maxEffort || $0.role == .dynamicEffort }) {
+            if let main = session.items.first(where: { $0.role == .maxEffort || $0.role == .dynamicEffort }),
+               table?.contains(main.exerciseID) ?? true {
                 return main.exerciseID
             }
         }

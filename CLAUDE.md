@@ -154,6 +154,7 @@
   - 訓練次數：`TrainingCount.days`；開始訓練：`WorkoutLauncher`。
   - 輪替的四個日型：`RotationRing.nodes`（標記 `WeekCard.rotation`，下次主項和熟悉日讀訓練狀態，CHANGE_19 §2）。重量尺：`WeightRuler`，邏輯在 `WeightDial`（每格是動作的每格重量，CHANGE_19 §3、CHANGE_21 §5）。
   - 建立菜單：狀態在 `PlanMenu`，預設值、格子、建議、候選只用 `PlanDefaults`、`PlanRanking`、`SlotAdvice`，不另寫計算。
+    - 主項格的替代（器材被占用時）只用 `PlanRanking.substitutes`：不當建議，輪替停在原來的位置（CHANGE_22）。
     - 候選的最近一次完成組（`lastDate`）只用 `PlanHistory.withLastDates` 填；48 小時規則只用 `Recovery.isRecent`；熟悉日只用 `Prescription.isFamiliarization`（經過 `SlotAdvice.make`）（CHANGE_18）。
   - 新紀錄：`NewRecords.find`（估算 1RM 高於這次訓練之前最好的，`PersonalRecords.best1RM`）；完成畫面和摘要頁都呼叫它。
   - 觸覺：一律 `.sensoryFeedback`，強度交給系統，不直接呼叫 `UIFeedbackGenerator`（CHANGE_15 §4）。

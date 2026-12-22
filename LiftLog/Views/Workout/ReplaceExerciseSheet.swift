@@ -25,7 +25,7 @@ struct ReplaceExerciseSheet: View {
 
                 if let ranked {
                     Section {
-                        if ranked.items.isEmpty {
+                        if ranked.all.isEmpty {
                             Text("沒有符合的動作").foregroundStyle(Theme.textSecondary)
                         }
                         ForEach(Array(ranked.items.enumerated()), id: \.element.id) { index, candidate in
@@ -35,6 +35,16 @@ struct ReplaceExerciseSheet: View {
                         }
                     }
                     .listRowBackground(Theme.card)
+
+                    // 主項格的替代（CHANGE_22 §1）
+                    if !ranked.substitutes.isEmpty {
+                        Section("器材被占用時的替代") {
+                            ForEach(ranked.substitutes) { candidate in
+                                TapListRow { pick(candidate) } label: { CandidateRow(candidate: candidate, suggestion: nil) }
+                            }
+                        }
+                        .listRowBackground(Theme.card)
+                    }
                 }
             }
             .scrollContentBackground(.hidden)
@@ -66,7 +76,7 @@ struct ReplaceExerciseSheet: View {
     }
 }
 
-/// 候選動作的一列：名稱、標籤、「新」、建議與原因、幾天沒做
+/// 候選動作的一列：名稱、標籤、「新」、器材（CHANGE_22 §2）、建議與原因、幾天沒做
 struct CandidateRow: View {
     var candidate: PlanCandidate
     /// 有值代表是建議的那一個；內層是原因
@@ -82,6 +92,9 @@ struct CandidateRow: View {
                     ForEach(candidate.exercise.tags) { Chip(text: $0.title) }
                     if candidate.isNew { Chip(text: "新") }
                 }
+                Text(candidate.exercise.equipment.title)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.textSecondary)
                 if let suggestion {
                     HStack(spacing: 6) {
                         AccentChip(text: "建議")

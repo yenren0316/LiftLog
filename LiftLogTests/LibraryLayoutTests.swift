@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import LiftLog
 
-/// 使用中的動作、分類與標籤：CHANGE_06 的動作庫 v2（51 個重訓動作＋跑步機）
+/// 使用中的動作、分類與標籤：CHANGE_06 的動作庫 v2（51 個重訓動作＋跑步機），加上 CHANGE_22 的 4 個 DE 上肢替代
 @MainActor
 struct LibraryLayoutTests {
     private static let expected: [(ExerciseCategory, [(String, [ExerciseTag])])] = [
@@ -12,11 +12,12 @@ struct LibraryLayoutTests {
                         ("羅馬尼亞式硬舉", []), ("單腳 RDL", [.unilateral]), ("臀推", []), ("壺鈴擺盪", [.explosive]),
                         ("單手抓舉", [.unilateral, .explosive])]),
         (.horizontalPush, [("臥推", [.main]), ("上斜臥推", [.main]), ("地板臥推", [.main]), ("窄握臥推", [.main]),
-                           ("啞鈴臥推", []), ("啞鈴上斜臥推", []), ("地板啞鈴臥推", [])]),
+                           ("啞鈴臥推", []), ("啞鈴上斜臥推", []), ("地板啞鈴臥推", []), ("爆發伏地挺身", [.explosive])]),
         (.horizontalPull, [("爆發划船", [.explosive]), ("反式划船", []), ("坐姿 Cable 划船", []), ("槓鈴俯身划船", []),
-                           ("單手啞鈴划船", [.unilateral]), ("胸靠上斜椅啞鈴划船", [])]),
+                           ("單手啞鈴划船", [.unilateral]), ("胸靠上斜椅啞鈴划船", []), ("地雷管爆發划船", [.explosive])]),
         (.verticalPush, [("肩推", [.main]), ("坐姿槓鈴肩推", [.main]), ("坐姿啞鈴肩推", []), ("雙槓撐", []),
-                         ("借力推舉", [.explosive])]),
+                         ("借力推舉", [.explosive]), ("單手壺鈴借力推舉", [.unilateral, .explosive]),
+                         ("單手地雷管借力推舉", [.unilateral, .explosive])]),
         (.verticalPull, [("輔助引體向上", []), ("滑輪下拉", [])]),
         (.core, [("腹前推", []), ("地雷管抗旋轉", []), ("坐姿分腿壺鈴三點搬移", []), ("六角槓原地踏步", []),
                  ("仰臥拉舉", []), ("單手啞鈴臥推", [.unilateral]), ("棒式划船", []), ("窄跪姿單手啞鈴肩推", [.unilateral]),
@@ -33,10 +34,10 @@ struct LibraryLayoutTests {
 
     @Test func activeExercisesMatchTheList() throws {
         let active = try seed().exercises.filter { !$0.isArchived }
-        #expect(active.count == 52)
-        #expect(Self.expected.flatMap(\.1).count == 52)
-        // 和啟動時套用的 ConjugateLibrary 一致
-        #expect(Set(ConjugateLibrary.entries.map(\.name)) == Set(active.map(\.name)))
+        #expect(active.count == 56)
+        #expect(Self.expected.flatMap(\.1).count == 56)
+        // 和啟動時套用的 ConjugateLibrary 一致（CHANGE_22 的替代不在輪替表，由 LibraryAdditions 補）
+        #expect(Set(ConjugateLibrary.entries.map(\.name) + LibraryAdditions.explosiveUpper) == Set(active.map(\.name)))
         let actual = Dictionary(uniqueKeysWithValues: active.map { ($0.name, $0) })
         for (category, list) in Self.expected {
             for (name, tags) in list {

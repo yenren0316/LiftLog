@@ -964,6 +964,70 @@
    "logType": "weight",
    "note": "",
    "isArchived": false
+  },
+  {
+   "id": "239AA48A-095E-569B-9764-26A7DCB29684",
+   "name": "爆發伏地挺身",
+   "category": "horizontalPush",
+   "tags": [
+    "explosive"
+   ],
+   "aliases": [
+    "擊掌伏地挺身"
+   ],
+   "englishName": "Plyometric Push-Up",
+   "equipment": "bodyweight",
+   "logType": "bodyweight",
+   "note": "",
+   "isArchived": false
+  },
+  {
+   "id": "E467016E-7342-55AA-B191-2A589413B490",
+   "name": "單手壺鈴借力推舉",
+   "category": "verticalPush",
+   "tags": [
+    "unilateral",
+    "explosive"
+   ],
+   "aliases": [
+    "壺鈴借力推舉"
+   ],
+   "englishName": "Single-Arm Kettlebell Push Press",
+   "equipment": "kettlebell",
+   "logType": "weight",
+   "note": "",
+   "isArchived": false
+  },
+  {
+   "id": "2E981241-9360-510B-B553-34324216FC08",
+   "name": "單手地雷管借力推舉",
+   "category": "verticalPush",
+   "tags": [
+    "unilateral",
+    "explosive"
+   ],
+   "aliases": [
+    "地雷管借力推舉"
+   ],
+   "englishName": "Single-Arm Landmine Push Press",
+   "equipment": "barbell",
+   "logType": "weight",
+   "note": "",
+   "isArchived": false
+  },
+  {
+   "id": "73C708B2-A665-5300-AABD-7725CEAD5E0C",
+   "name": "地雷管爆發划船",
+   "category": "horizontalPull",
+   "tags": [
+    "explosive"
+   ],
+   "aliases": [],
+   "englishName": "Explosive Landmine Row",
+   "equipment": "barbell",
+   "logType": "weight",
+   "note": "",
+   "isArchived": false
   }
  ],
  "entries": [
