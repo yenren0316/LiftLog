@@ -68,12 +68,12 @@
 - 新增 `TodayCardsTests` 的部分候選、空庫、全封存與純有氧計數案例。同步更新 `PlanSyncTests`、`TodayLayoutUITests`、`RotationRingUITests`、`TrainingStatusUITests`、`CurrentSetPanelUITests`、`NewRecordUITests`。
 - 第二輪以 Playwright 在 320、390、600、744 px 驗證主項切換、週月切換、摘要開合和七格無字（當時的七款配色已由第 4 節取代）。
 - 第三輪（三款主題）：Linux 上用 SwiftUI／UIKit 的替身編譯 `Shared/Theme.swift` 並執行 `ThemeTests`（除了 `Shake` 那一個）和 `ChartEmphasisTests`，全部通過。`HistoryStatsView`、`ThemeSection`、`TodayView`、開關只檢查過語法。更新 `ThemeTests`、`ChartEmphasisTests`、`WidgetSnapshotTests`、`BackupTests`。
-- 未解決項目為 Linux 缺少 Xcode 與 iOS SDK，無法型別檢查 SwiftUI、建置、執行上述測試、截取新版原生畫面或更新實機簽署。未觸發三次失敗回退規則。沒有 commit、push 或合併替代動作分支。
+- 未解決項目為 Linux 缺少 Xcode 與 iOS SDK，無法型別檢查 SwiftUI、建置、執行上述測試、截取新版原生畫面或更新實機簽署。未觸發三次失敗回退規則。已合併 CHANGE_22（文件三處衝突，兩邊都保留）。合併後在 Linux 執行可獨立編譯的邏輯測試 69 個，全部通過。
 
 ### iPhone 17 Pro 驗證清單
 
 1. 模擬器以示範資料確認首頁預設不需捲動，展開預覽再收合，查看菜單仍是原日型。另以空的測試資料庫確認「前往動作庫」。
 2. 對照有氧計數開關，目標天數應與本週七格一致，完整日曆仍可查到有氧。以預設和最大字級查看訓練狀態最後一列。
 3. 試三組、五組及八組，確認換行後仍能切換和新增，完成一組不會誤結束訓練。檢查長動作名、上次日期、VoiceOver、休息回到下一組。
-4. 在 macOS 依專案指令執行三種 clean build 與全套測試，使用 iPhone 17 Pro 和 `-parallel-testing-enabled NO`。與 CHANGE_22 整合後再驗證替換動作和首頁推薦一致。
+4. 在 macOS 依專案指令執行三種 clean build 與全套測試，使用 iPhone 17 Pro 和 `-parallel-testing-enabled NO`。CHANGE_22 已整合，一併驗證替換動作和首頁推薦一致。
 5. 在「設定 → 外觀」切換三款，確認首頁、統計、訓練中、小工具都跟著換，象牙白的開關看得到圓鈕。確認舊主題換成對應的新主題。另驗證小工具、增加對比和 VoiceOver。切換主項再開詳情，確認週月平均與單位跟著切換，三個摘要互斥、點圖和捲動正常。

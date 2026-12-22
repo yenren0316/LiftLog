@@ -38,13 +38,13 @@ final class PlanSheetUITests: XCTestCase {
         try await Task.sleep(for: .seconds(1))
         let before = (0..<4).map { slotLabel(app, $0) }
         XCTAssertTrue(before[1].hasPrefix("下肢輔助"), before[1])
-        // 點下肢輔助：系統的 Menu 列出前 5 個候選，第一個打勾（建議）
+        // 點下肢輔助：系統的 Menu 列出全部候選（CHANGE_22 §2），第一個打勾（建議）
         slot1.tap()
         let items = app.collectionViews.cells
         XCTAssertTrue(items.firstMatch.waitForExistence(timeout: 5), "要出現候選的 Menu")
         try await Task.sleep(for: .seconds(0.8))
         attachScreenshot("V4_candidate_menu")
-        XCTAssertTrue((2...5).contains(items.count), "最多 5 個候選：\(items.count)")
+        XCTAssertGreaterThan(items.count, 5, "下肢輔助的 6 個候選全部列出：\(items.count)")
         let first = items.element(boundBy: 0).buttons.firstMatch, second = items.element(boundBy: 1).buttons.firstMatch
         XCTAssertTrue(first.isSelected, "第一個是建議、目前選的")
         XCTAssertTrue(before[1].contains(first.label), "目前這一格是第一個建議：\(before[1])")

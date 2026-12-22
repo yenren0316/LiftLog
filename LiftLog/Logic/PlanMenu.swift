@@ -67,6 +67,11 @@ nonisolated struct PlanMenu: Sendable {
         if isSuggestion { return ["建議", reason].compactMap { $0 }.joined(separator: "・") }
         return candidate.daysSince.map { RelativeDay.text($0) } ?? "還沒練過"
     }
+
+    /// Menu 裡每個候選的第二行（CHANGE_22 §2）：最前面加器材，器材被占用時一眼就能挑別的：「啞鈴・12 天前」「槓鈴・建議・…」
+    static func menuNote(for candidate: PlanCandidate, isSuggestion: Bool, reason: String?) -> String {
+        "\(candidate.exercise.equipment.title)・\(note(for: candidate, isSuggestion: isSuggestion, reason: reason))"
+    }
 }
 
 nonisolated extension SlotAdvice {

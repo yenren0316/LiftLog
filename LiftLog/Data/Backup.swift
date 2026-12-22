@@ -310,7 +310,11 @@ enum LibraryAdditions {
         ("libraryAdditions.v1", ["啞鈴上斜臥推"]),
         // 共軛訓練的動作庫 v2
         ("libraryAdditions.v2", ConjugateLibrary.additions),
+        // CHANGE_22 §3：DE 上肢不用臥推架的爆發動作（自重、壺鈴、地雷管）；不在輪替表裡，是主項格的替代
+        ("libraryAdditions.v3", explosiveUpper),
     ]
+
+    static let explosiveUpper = ["爆發伏地挺身", "單手壺鈴借力推舉", "單手地雷管借力推舉", "地雷管爆發划船"]
 
     static var names: [String] { batches.flatMap(\.names) }
 

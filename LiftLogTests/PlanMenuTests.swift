@@ -191,6 +191,11 @@ struct PlanMenuTests {
         #expect(PlanMenu.note(for: seen, isSuggestion: false, reason: "輪替的下一個（上次：傳統硬舉）") == "12 天前")
         #expect(PlanMenu.note(for: fresh, isSuggestion: false, reason: nil) == "還沒練過")
         #expect(PlanMenu.note(for: PlanCandidate(exercise: squat, daysSince: 0), isSuggestion: false, reason: nil) == "今天")
+        // Menu 的小字最前面是器材（CHANGE_22 §2）
+        var dumbbell = seen
+        dumbbell.exercise.equipment = .dumbbell
+        #expect(PlanMenu.menuNote(for: dumbbell, isSuggestion: false, reason: nil) == "啞鈴・12 天前")
+        #expect(PlanMenu.menuNote(for: dumbbell, isSuggestion: true, reason: "還沒練過") == "啞鈴・建議・還沒練過")
         // 處方一行
         let advice = SlotAdvice(prescription: Prescription.of(role: .dynamicEffort, name: "臥推", tags: [.main]),
                                 weightText: "建議 32.5 kg（60%）", speedWeightKg: 32.5)

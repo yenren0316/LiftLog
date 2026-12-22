@@ -249,7 +249,8 @@ private struct PlanMenuContent: View {
 }
 
 /// 一格一張卡片（CHANGE_20 §2）：角色、選定的動作（主項大字）、小字的原因、處方（和安全提示），右邊是「換」的圖示。
-/// 點整張卡用系統的 Menu 列出前 5 個候選，第一個是建議，每個候選下面一行小字（建議的原因、或幾天前）；有氧固定是跑步機，不能換
+/// 點整張卡用系統的 Menu 列出全部候選（CHANGE_22 §2），第一個是建議，每個候選下面一行小字（器材，加上建議的原因或幾天前）；
+/// 主項格有替代時分成「輪替建議」和「器材被占用時的替代」兩段（CHANGE_22 §1）；有氧固定是跑步機，不能換
 private struct SlotRow: View {
     var state: PlanRanking.SlotState
     /// 選定動作的歷次紀錄（建議重量用）
@@ -259,18 +260,17 @@ private struct SlotRow: View {
 
     @AppStorage(WeightUnit.storageKey) private var unit: WeightUnit = .kg
 
-    private var candidates: [PlanCandidate] { Array(state.candidates.items.prefix(PlanRanking.visibleCount)) }
+    private var candidates: [PlanCandidate] { state.candidates.items }
+    private var substitutes: [PlanCandidate] { state.candidates.substitutes }
 
     var body: some View {
-        if state.slot != .cardio, candidates.count > 1 {
+        if state.slot != .cardio, state.candidates.all.count > 1 {
             Menu {
-                ForEach(Array(candidates.enumerated()), id: \.element.id) { index, candidate in
-                    // 系統的選單項目：第一個 Text 是名稱、第二個是小字，Image 是目前選的勾勾
-                    Button { onPick(candidate.id) } label: {
-                        Text(candidate.exercise.name)
-                        Text(PlanMenu.note(for: candidate, isSuggestion: index == 0, reason: state.candidates.reason))
-                        if candidate.id == state.selected?.id { Image(systemName: "checkmark") }
-                    }
+                if substitutes.isEmpty {
+                    options(candidates, suggestsFirst: true)
+                } else {
+                    Section("輪替建議") { options(candidates, suggestsFirst: true) }
+                    Section("器材被占用時的替代") { options(substitutes, suggestsFirst: false) }
                 }
             } label: {
                 label(showsChevron: true)
@@ -285,6 +285,17 @@ private struct SlotRow: View {
                 .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius).stroke(Theme.separator.opacity(0.6)))
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("planSlot-\(index)")
+        }
+    }
+
+    /// 系統的選單項目：第一個 Text 是名稱、第二個是小字，Image 是目前選的勾勾
+    private func options(_ list: [PlanCandidate], suggestsFirst: Bool) -> some View {
+        ForEach(Array(list.enumerated()), id: \.element.id) { index, candidate in
+            Button { onPick(candidate.id) } label: {
+                Text(candidate.exercise.name)
+                Text(PlanMenu.menuNote(for: candidate, isSuggestion: suggestsFirst && index == 0, reason: state.candidates.reason))
+                if candidate.id == state.selected?.id { Image(systemName: "checkmark") }
+            }
         }
     }
 
@@ -345,7 +356,7 @@ private struct SlotRow: View {
                     Text(reason).font(.footnote).foregroundStyle(Theme.accent)
                 }
             }
-        } else if let candidate = candidates.first(where: { $0.id == selected.id }) {
+        } else if let candidate = state.candidates.all.first(where: { $0.id == selected.id }) {
             Text(PlanMenu.note(for: candidate, isSuggestion: false, reason: nil))
                 .font(.footnote)
                 .foregroundStyle(Theme.textSecondary)
