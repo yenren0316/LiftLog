@@ -1,6 +1,6 @@
 # LiftLog UI 評估與第一版改動
 
-2026-12-22 · `feat/change-23-ui` · 基底 `main` 的 `580616b` · 待 Xcode 驗證
+2026-12-22 · `feat/change-23-ui` · 基底 `main` 的 `580616b` · 2026-12-23 在 Mac 驗證通過（文末）
 
 **在健身房打開 LiftLog，第一眼應能決定今天練什麼。練到一半，第一眼應能核對這組要記的數字。** 這次也整理了統計頁並更新配色。維持三分頁與本機儲存，沒有改訓練處方或資料格式。
 
@@ -70,10 +70,69 @@
 - 第三輪（三款主題）：Linux 上用 SwiftUI／UIKit 的替身編譯 `Shared/Theme.swift` 並執行 `ThemeTests`（除了 `Shake` 那一個）和 `ChartEmphasisTests`，全部通過。`HistoryStatsView`、`ThemeSection`、`TodayView`、開關只檢查過語法。更新 `ThemeTests`、`ChartEmphasisTests`、`WidgetSnapshotTests`、`BackupTests`。
 - 未解決項目為 Linux 缺少 Xcode 與 iOS SDK，無法型別檢查 SwiftUI、建置、執行上述測試、截取新版原生畫面或更新實機簽署。未觸發三次失敗回退規則。已合併 CHANGE_22（文件三處衝突，兩邊都保留）。合併後在 Linux 執行可獨立編譯的邏輯測試 69 個，全部通過。
 
-### iPhone 17 Pro 驗證清單
+### iPhone 17 Pro 驗證清單（寫程式時列的，結果在下一節）
 
 1. 模擬器以示範資料確認首頁預設不需捲動，展開預覽再收合，查看菜單仍是原日型。另以空的測試資料庫確認「前往動作庫」。
 2. 對照有氧計數開關，目標天數應與本週七格一致，完整日曆仍可查到有氧。以預設和最大字級查看訓練狀態最後一列。
 3. 試三組、五組及八組，確認換行後仍能切換和新增，完成一組不會誤結束訓練。檢查長動作名、上次日期、VoiceOver、休息回到下一組。
 4. 在 macOS 依專案指令執行三種 clean build 與全套測試，使用 iPhone 17 Pro 和 `-parallel-testing-enabled NO`。CHANGE_22 已整合，一併驗證替換動作和首頁推薦一致。
 5. 在「設定 → 外觀」切換三款，確認首頁、統計、訓練中、小工具都跟著換，象牙白的開關看得到圓鈕。確認舊主題換成對應的新主題。另驗證小工具、增加對比和 VoiceOver。切換主項再開詳情，確認週月平均與單位跟著切換，三個摘要互斥、點圖和捲動正常。
+
+## Mac 驗證結果（2026-12-23）
+
+環境：Xcode 27.3、iPhone 17 Pro 模擬器（iOS 26.5），範圍是 CHANGE_22 和 CHANGE_23 合併後的版本。App 的程式碼沒有因為驗證而修改，只多了 UI 測試 `SubstituteUITests`。
+
+| 標準 | 結果 | 驗證方式 |
+|---|---|---|
+| 三種 clean build | 通過，都是 0 error、0 warning | Debug（含測試）、Release 模擬器、Release 實機（不簽署） |
+| 全套測試 | 通過，405 個、0 失敗、0 略過 | 單元 339、UI 66，`-parallel-testing-enabled NO`。為了縮短時間分成兩組，在兩台 iPhone 17 Pro 模擬器上各跑一組（一組用 `-only-testing`，另一組用同一份名單 `-skip-testing`，合起來是全部）；`SubstituteUITests` 2 個是之後另外跑的 |
+| 對比度和色相差 | 通過 | `ThemeTests` |
+| 主題切換後 App、小工具、即時動態一致 | 通過 | 三款主題的截圖；切換後小工具讀的快照（`themeID`）跟著換。預覽頁的小型小工具用固定的範例資料，沒有主題，所以一律是霧藍 |
+| 舊主題對應到新主題 | 通過 | 模擬器上設成石墨橙再覆蓋安裝新版，啟動後變成暖橘 |
+| 舊資料升級 | 通過 | 見 CHANGE_22 報告 V5 |
+| 真實資料驗算（R1） | 通過，兩個時間點各 25 項都一致 | `tools/verify_real_data.py compare`（CHANGE_22 改了輪替的計算，腳本同步改過） |
+| 歷程穩定性 | 通過，四組都「全部相同」 | `stability_pixel_compare.txt` |
+| 空資料 | 通過 | 今天引導到動作庫、統計和建立菜單的空狀態 |
+| 開發用參數都在 `#if DEBUG` 裡 | 通過 | 腳本檢查 |
+
+沒有另外驗證的：VoiceOver 實際操作、「增加對比」的畫面、八組的訓練換行（六組的有看過，沒有問題）。
+
+### 自行決定
+
+1. 測試分兩組在兩台同型號的模擬器上跑，每一組內部仍然不平行。
+
+### 未解決的事項
+
+- 沒有。沒有觸發規則 3。
+
+### 實機確認清單
+
+1. 三款主題在健身房燈光下好不好讀，象牙白的開關看不看得清楚。
+2. 首頁按「查看菜單」再按「開始訓練」的手感；「菜單細節與輪替」收起來會不會太難找。
+3. 訓練中圓點的點按範圍，右上角「結束訓練」會不會誤按。
+4. 統計頁切換主項、展開體重／跑步機／平衡的摘要。
+5. 主畫面的小工具和鎖定畫面的即時動態有跟著換主題。
+
+### 截圖索引（`tools/screens/change23/`，乾淨安裝＋示範資料，沒有真實資料）
+
+| 檔名 | 內容 | 標準 |
+|---|---|---|
+| `V1_mist_*`、`V1_ivory_*`、`V1_ember_*`（`today`、`workout`、`stats`、`settings`） | 三款主題的首頁、訓練中、統計、設定 | §1～§5 |
+| `V1_mist_appearance.png`、`V1_ivory_appearance.png` | 「設定 → 外觀」的三款主題 | §4 |
+| `V1_ivory_plan.png` | 象牙白的建立菜單，開關看得到圓鈕 | §4 |
+| `V1_ivory_widget_small.png`、`V1_ivory_live.png` | 小工具（範例資料）和即時動態的預覽頁 | §4 |
+| `V2_training_status.png` | 訓練狀態裡的完整日曆 | §2 |
+| `V3_plan_de_upper.png`、`V3_library.png`、`V3_library_explosive.png` | DE 上肢的菜單、動作庫、新動作的詳情 | CHANGE_22 |
+| `V5_stats_summaries.png` | 統計頁底部合併的摘要 | §5 |
+| `C22_V1～V4_*.png` | 替代動作的選單、開始訓練、核心的選單、訓練中換動作 | CHANGE_22 V1～V4 |
+| `stability_*_1～5.png`、`stability_pixel_compare.txt` | 歷程穩定性的連拍和比對結果 | 歷程穩定性 |
+| `E_today.png`、`E_stats.png`、`E_plan.png` | 空資料 | 空資料 |
+
+### commit 列表
+
+| commit | 內容 |
+|---|---|
+| `f9ec68c` | CHANGE_22: substitutes for the main lift, full candidate lists, four explosive upper-body exercises |
+| `4c0edb8` | CHANGE_23: simplify Today, workout and stats UI; add three switchable themes |
+| `e5b4d0b` | Merge feat/change-22-substitutes into feat/change-23-ui |
+| （這份報告） | CHANGE_22, CHANGE_23: verify on a Mac, add substitute UI tests, report and screenshots |
