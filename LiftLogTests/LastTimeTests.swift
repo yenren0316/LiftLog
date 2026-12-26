@@ -80,7 +80,7 @@ struct LastTimeTests {
         #expect(LastTime.representative([], logType: .weight) == nil)
     }
 
-    /// SlotAdvice（接下來、縮起來的動作、處方說明、建立菜單、「下一次」卡）用同一個寫法
+    /// SlotAdvice（縮起來的動作、處方說明、建立菜單、「下一次」卡）用同一個寫法
     @Test func slotAdviceUsesTheSameFormat() {
         let now = date(2026, 12, 13)
         let rdl = PlanExercise(id: UUID(), name: "單腳 RDL", category: .hipDominant, tags: [], isArchived: false, lastDate: nil,

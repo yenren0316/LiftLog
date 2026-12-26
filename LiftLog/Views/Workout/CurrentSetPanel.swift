@@ -4,7 +4,8 @@ import UIKit
 /// 「目前這組」（CHANGE_19 §3，CHANGE_21 §1 起是進行中訓練唯一的輸入）：目前的動作卡片裡，一組的大字、重量尺（兩旁 −、＋）、
 /// 其他的值各一列 −、＋，和實體按鈕「完成第 N 組」。上面是這個動作每一組的圓點（CHANGE_20 §3），CHANGE_21 起圓點是導覽：
 /// 點已完成的圓點切到那一組（「更新第 N 組」「取消完成」「刪除這組」），點還沒做的切到那一組先調整，最後的「＋」新增一組。
-/// 最下面是「接下來」（下一個動作）。五種組都能輸入（SetPanel：重量型、輔助型、自重、計時、跑步機）。
+/// 五種組都能輸入（SetPanel：重量型、輔助型、自重、計時、跑步機）。
+/// CHANGE_24 §2 起沒有自己的底色和內距，直接放在動作卡片上；下一個動作就是正下方那張卡。
 /// 這個 View 只畫畫面，值和動作由 WorkoutEditor 傳進來：完成和即時動態的「完成這組」同一個函式（WorkoutService.complete）
 struct CurrentSetPanel: View {
     /// 進度圓點的一顆：組號、完成了沒有、是不是面板現在這一組
@@ -13,13 +14,6 @@ struct CurrentSetPanel: View {
         var label: String
         var isDone: Bool
         var isShown: Bool
-    }
-
-    /// 接下來的動作：名稱、「3 組・上次 45 kg」
-    struct UpNext {
-        var name: String
-        var detail: String
-        var open: () -> Void
     }
 
     /// 面板現在這一組是哪一種
@@ -41,7 +35,6 @@ struct CurrentSetPanel: View {
     var dots: [Dot]
     /// 上一次「55 × 8」；沒有時 nil
     var previous: String?
-    var upNext: UpNext?
     var layout: SetPanel.Layout
     /// 這一組的值：已填的值，沒填時是灰字預填（CHANGE_21 §2：一律是主要文字色，就是按下完成後會記錄的數字）；
     /// 已完成的組是那一組的值（改了還沒按「更新」的也在這裡）
@@ -80,29 +73,7 @@ struct CurrentSetPanel: View {
                 ForEach(layout.secondary, id: \.field) { secondaryRow($0) }
                 buttons
             }
-            if let upNext {
-                Button(action: upNext.open) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Text("接下來").font(.footnote).foregroundStyle(Theme.textSecondary)
-                            Text(upNext.name).font(.subheadline.weight(.bold))
-                        }
-                        Text(upNext.detail).font(.footnote).foregroundStyle(Theme.textSecondary)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 8)
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 44)
-                    .background(Theme.background.opacity(0.6), in: .rect(cornerRadius: 14, style: .continuous))
-                }
-                .buttonStyle(.pressable)
-                .accessibilityLabel("接下來 \(upNext.name)，\(upNext.detail)")
-                .accessibilityHint("切換到這個動作")
-                .accessibilityIdentifier("upNext")
-            }
         }
-        .padding(14)
-        .background(Theme.field.opacity(0.55), in: .rect(cornerRadius: 22, style: .continuous))
         .sensoryFeedback(.selection, trigger: values.reps)
         .sensoryFeedback(.selection, trigger: values.seconds)
         .sensoryFeedback(.selection, trigger: values.minutes)

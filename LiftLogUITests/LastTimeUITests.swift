@@ -6,8 +6,8 @@ final class LastTimeUITests: XCTestCase {
     /// 日期的小字：今天、昨天、同一年「11/30」、不同年「2025/11/30」
     private let day = "(今天|昨天|[0-9]{1,2}/[0-9]{1,2}|[0-9]{4}/[0-9]{1,2}/[0-9]{1,2})"
 
-    /// 面板的「上一次」帶日期；「接下來」的腹肌滾輪（上次沒有重量）寫「上次 10 下」
-    func testPanelAndUpNextShowDates() async throws {
+    /// 面板的「上一次」帶日期；縮起來的腹肌滾輪（上次沒有重量）寫「上次 10 下」
+    func testPanelAndCollapsedRowsShowDates() async throws {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchWithoutActiveWorkout(["-demoData", "YES", "-demoWorkout", "YES", "-demoWorkoutNames", "臥推,腹肌滾輪,跑步機"])
@@ -16,15 +16,15 @@ final class LastTimeUITests: XCTestCase {
         let previous = app.descendants(matching: .any)["previousSet"].firstMatch
         XCTAssertTrue(previous.waitForExistence(timeout: 5))
         XCTAssertTrue(matches(previous.label, "^上一次 55 × 8・\(day)$"), "面板的上一次：\(previous.label)")
-        let upNext = app.buttons["upNext"]
-        XCTAssertTrue(upNext.exists && upNext.label.contains("腹肌滾輪"), upNext.label)
-        XCTAssertTrue(matches(upNext.label, "上次 10 下・\(day)"), "接下來：\(upNext.label)")
-        XCTAssertFalse(upNext.label.contains("0 kg"), "沒有重量不寫 0 kg：\(upNext.label)")
+        let collapsed = app.descendants(matching: .any).matching(identifier: "collapsedExercise")
+        let wheel = collapsed.matching(NSPredicate(format: "label BEGINSWITH %@", "腹肌滾輪，")).firstMatch
+        XCTAssertTrue(wheel.waitForExistence(timeout: 3), "腹肌滾輪縮成一列")
+        XCTAssertTrue(matches(wheel.label, "上次 10 下・\(day)"), "腹肌滾輪：\(wheel.label)")
+        XCTAssertFalse(wheel.label.contains("0 kg"), "沒有重量不寫 0 kg：\(wheel.label)")
         // 縮起來的跑步機：上次 N 分鐘
-        let treadmill = app.descendants(matching: .any).matching(identifier: "collapsedExercise")
-            .matching(NSPredicate(format: "label BEGINSWITH %@", "跑步機，")).firstMatch
+        let treadmill = collapsed.matching(NSPredicate(format: "label BEGINSWITH %@", "跑步機，")).firstMatch
         XCTAssertTrue(matches(treadmill.label, "上次 [0-9.]+ 分鐘・\(day)"), "跑步機：\(treadmill.label)")
-        attachScreenshot("V8_up_next_reps")
+        attachScreenshot("last_time_collapsed")
 
         app.terminate()
         app.launchArguments = ["-discardActive", "YES"]

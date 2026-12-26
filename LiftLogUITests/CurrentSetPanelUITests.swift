@@ -27,8 +27,7 @@ final class CurrentSetPanelUITests: XCTestCase {
         XCTAssertFalse(first.frame.intersects(second.frame))
         let previous = app.descendants(matching: .any)["previousSet"].firstMatch
         XCTAssertTrue(previous.exists && previous.label.hasPrefix("上一次 "), "要有「上一次」：\(previous.label)")
-        let upNext = app.buttons["upNext"]
-        XCTAssertTrue(upNext.exists && upNext.label.contains("輔助引體向上"), "接下來是輔助引體向上：\(upNext.label)")
+        assertNoUpNext(app)
         let before = ruler.value as? String ?? ""
         XCTAssertTrue(before.hasSuffix("公斤"), before)
         attachScreenshot("V1_workout_focus")
@@ -132,7 +131,7 @@ final class CurrentSetPanelUITests: XCTestCase {
         try await finish(app)
     }
 
-    /// 點縮起來的動作：它變成目前的動作，在原位展開（順序不變）並捲到它；「接下來」也一樣
+    /// 點縮起來的動作：它變成目前的動作，在原位展開（順序不變）並捲到它
     func testTappingACollapsedRowFocusesItInPlace() async throws {
         let app = try await startDemoWorkout()
         collapsedRow(app, "輔助引體向上").tap()
@@ -148,10 +147,13 @@ final class CurrentSetPanelUITests: XCTestCase {
         XCTAssertLessThan(bench.frame.minY, pullTitle.frame.minY, "臥推還是在輔助引體向上的上面")
         XCTAssertLessThan(pullTitle.frame.minY, treadmill.frame.minY, "跑步機還是在輔助引體向上的下面")
         attachScreenshot("V1_focus_pull")
-        // 「接下來」是跑步機：點了展開跑步機
-        let upNext = app.buttons["upNext"]
-        XCTAssertTrue(upNext.label.contains("跑步機"), upNext.label)
-        upNext.tap()
+        assertNoUpNext(app)
+        // 下一個動作就是正下方那張卡：點了展開跑步機
+        for _ in 0..<4 where !treadmill.isHittable {
+            app.swipeUp(velocity: .slow)
+            try await Task.sleep(for: .seconds(0.4))
+        }
+        treadmill.tap()
         XCTAssertTrue(app.descendants(matching: .any)["panel-minutes"].firstMatch.waitForExistence(timeout: 3), "跑步機的面板是分鐘")
         XCTAssertTrue(collapsedRow(app, "輔助引體向上").exists, "輔助引體向上縮回一列")
         try await finish(app)
@@ -253,7 +255,52 @@ final class CurrentSetPanelUITests: XCTestCase {
         try await finish(app)
     }
 
+    /// CHANGE_24 §2：動作卡片是共用的卡片（一整列），行為和以前一樣——點卡片的空白處沒有反應（不會打開 ⋯ 選單），
+    /// ⋯ 選單打得開；從重量尺上開始往上滑是捲動清單，重量不變
+    func testCardBlankAreaMenuAndScrollingFromTheRuler() async throws {
+        let app = try await startDemoWorkout()
+        let menuItem = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '每格重量'")).firstMatch
+        let menu = app.buttons["動作選單"].firstMatch
+        let title = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '臥推'")).firstMatch
+        // 標題和 ⋯ 之間、卡片左邊的留白（卡片的內距裡）
+        let panel = app.descendants(matching: .any)["currentSetPanel"].firstMatch
+        for blank in [app.point(x: (title.frame.maxX + menu.frame.minX) / 2, y: title.frame.midY),
+                      app.point(x: panel.frame.minX - 8, y: panel.frame.midY)] {
+            blank.tap()
+            try await Task.sleep(for: .seconds(0.8))
+            XCTAssertFalse(menuItem.exists, "點卡片的空白處不該打開 ⋯ 選單")
+            XCTAssertTrue(dot(app, "第 1 組", "目前這組").exists, "點卡片的空白處面板不變")
+        }
+        menu.tap()
+        XCTAssertTrue(menuItem.waitForExistence(timeout: 3), "⋯ 選單打得開")
+        XCTAssertTrue(app.buttons["換動作"].exists && app.buttons["移除"].exists)
+        app.point(x: 60, y: app.frame.height - 60).tap()
+        XCTAssertTrue(menuItem.waitForNonExistence(timeout: 3), "點旁邊關掉選單")
+        try await Task.sleep(for: .seconds(0.6))
+
+        // 從重量尺上開始往上滑
+        let ruler = app.descendants(matching: .any)["ruler"].firstMatch
+        let value = ruler.value as? String ?? "", top = ruler.frame.minY
+        var moved = false
+        for _ in 0..<2 where !moved {
+            let center = ruler.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            center.press(forDuration: 0.05, thenDragTo: center.withOffset(CGVector(dx: 0, dy: -200)), withVelocity: .slow,
+                         thenHoldForDuration: 0.2)
+            try await Task.sleep(for: .seconds(0.8))
+            moved = ruler.frame.minY < top - 60
+        }
+        XCTAssertTrue(moved, "從重量尺往上滑要捲動清單：\(top) → \(ruler.frame.minY)")
+        XCTAssertEqual(ruler.value as? String, value, "往上滑不改重量")
+        try await finish(app)
+    }
+
     // MARK: - 共用
+
+    /// CHANGE_24 §2：面板下面沒有「接下來」，下一個動作就是正下方那張卡
+    private func assertNoUpNext(_ app: XCUIApplication) {
+        XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '接下來'")).firstMatch.exists,
+                       "訓練畫面不該有「接下來」")
+    }
 
     private func startDemoWorkout(names: String? = nil) async throws -> XCUIApplication {
         continueAfterFailure = false

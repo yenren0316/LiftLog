@@ -147,7 +147,7 @@
   - 圖表的選取：`chartDateSelection`；單一數列的顏色、長條只亮最新或選到的一段：`ChartEmphasis`。系統開關加 `.tint(Theme.switchOn)`。
   - 捲動內容裡的拖曳不用 SwiftUI 的 `DragGesture`（手指從它上面開始時整頁捲不動）：按住再拖用 `PressThenDragGesture`（CHANGE_10 §0-1）；左右撥的尺用系統的橫向 `ScrollView`（`WeightRuler`，CHANGE_21 §5-3 刪掉 `HorizontalDragGesture`）。
   - 休息畫面：`RestScreen`。休息中訓練畫面每次出現都先顯示它；顯示的條件是 `RestTimer.isRunning && !WorkoutCoordinator.restScreenHidden`（CHANGE_21 §4）。
-  - 進行中的訓練只有「目前這組」面板（`CurrentSetPanel`，欄位是 `SetPanel`），其他動作縮成一列（`CollapsedExerciseRow`）；每一組的表格（`SetRow`）只在編輯過去的訓練（CHANGE_21 §1）。
+  - 進行中的訓練只有「目前這組」面板（`CurrentSetPanel`，欄位是 `SetPanel`），其他動作縮成一列（`CollapsedExerciseRow`），兩種都是共用的卡片外觀（`.card`／`.tapCard`，清單的列透明，CHANGE_24 §2）；每一組的表格（`SetRow`）只在編輯過去的訓練（CHANGE_21 §1）。
     - 下一組只用 `WorkoutSession.nextSet`（S1）；完成一組只用 `WorkoutService.complete`（S2）；目前的動作是 `WorkoutFocus`。
   - 「上次」「上一次」的寫法只用 `LastTime`（值和日期，S5）。每格重量只用 `Exercise.weightStep(unit:)`／`PlanExercise.weightStep(unit:)`（都是 `RoundingSteps.step`，S4）。
   - 分頁列：交給系統的 `.tabBarMinimizeBehavior(.onScrollDown)`，不另外處理（CHANGE_11 §1 刪掉 `.hidesTabBarOnScroll()`）。

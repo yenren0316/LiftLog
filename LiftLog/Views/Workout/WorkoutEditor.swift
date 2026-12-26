@@ -71,7 +71,7 @@ struct WorkoutEditor<Header: View, Footer: View>: View {
                 ForEach(session.orderedItems) { item in
                     if let exercise = item.exercise {
                         if session.isActive {
-                            activeSection(item, exercise: exercise, isFocused: item.id == focusedID, items: active)
+                            activeSection(item, exercise: exercise, isFocused: item.id == focusedID)
                         } else {
                             exerciseSection(item, exercise: exercise)
                         }
@@ -311,48 +311,58 @@ struct WorkoutEditor<Header: View, Footer: View>: View {
 
     // MARK: - 進行中的訓練（CHANGE_21 §1）
 
-    /// 目前的動作和它的面板；其他的動作縮成一列，點一下變成目前的動作
+    /// 目前的動作和它的面板；其他的動作縮成一列，點一下變成目前的動作。
+    /// 兩種都是共用的卡片外觀（CHANGE_24 §2：圓角 32、內距 16）：卡片自己畫，清單的列透明、沒有內距
+    /// 展開和縮起來要是兩個 Section：合成一個時清單當成同一列直接換內容，展開和捲動的動畫都不見
     @ViewBuilder
-    private func activeSection(_ item: SessionExercise, exercise: Exercise, isFocused: Bool, items: [SessionExercise]) -> some View {
+    private func activeSection(_ item: SessionExercise, exercise: Exercise, isFocused: Bool) -> some View {
         if isFocused {
-            let rows = rowInfos(item)
-            let shown = shownRow(item, rows: rows)
             Section {
-                HStack {
-                    Button { detailExercise = exercise } label: {
-                        HStack(spacing: 6) {
-                            Text(exercise.name).font(.title3.bold()).foregroundStyle(Theme.accent)
-                            RoleBadge(role: item.role)
-                        }
-                    }
-                    .buttonStyle(.pressable)
-                    Spacer()
-                    cardMenu(item, exercise: exercise, shownSet: shown.map { ($0.row.set, $0.row.number) })
-                }
-                .id(item.id)
-
-                AdviceLine(advice: item.advice(unit: unit))
-
-                if !item.note.isEmpty {
-                    Text(item.note).font(.subheadline).foregroundStyle(Theme.textSecondary)
-                }
-
-                panel(item, exercise: exercise, rows: rows, shown: shown, items: items)
-                    .listRowSeparator(.hidden)
+                focusedCard(item, exercise: exercise)
+                    .id(item.id)
             }
-            .listRowBackground(Theme.card)
-            .listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets(top: 5, leading: 16, bottom: 5, trailing: 16))
+            .cardRow()
         } else {
             Section {
-                TapListRow { focus(on: item) } label: {
+                Button { focus(on: item) } label: {
                     CollapsedExerciseRow(name: exercise.name, role: item.role, summary: summary(item, logType: exercise.logType),
                                          completed: item.orderedSets.map(\.isCompleted))
+                        .padding(Metrics.cardPadding)
                 }
+                .buttonStyle(.tapCard)
                 .id(item.id)
                 .accessibilityIdentifier("collapsedExercise")
             }
+            .cardRow()
         }
+    }
+
+    /// 目前的動作：標題、角色、⋯、處方、備註和「目前這組」面板，一整張卡片
+    private func focusedCard(_ item: SessionExercise, exercise: Exercise) -> some View {
+        let rows = rowInfos(item)
+        let shown = shownRow(item, rows: rows)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Button { detailExercise = exercise } label: {
+                    HStack(spacing: 6) {
+                        Text(exercise.name).font(.title3.bold()).foregroundStyle(Theme.accent)
+                        RoleBadge(role: item.role)
+                    }
+                }
+                .buttonStyle(.pressable)
+                Spacer()
+                cardMenu(item, exercise: exercise, shownSet: shown.map { ($0.row.set, $0.row.number) })
+            }
+
+            AdviceLine(advice: item.advice(unit: unit))
+
+            if !item.note.isEmpty {
+                Text(item.note).font(.subheadline).foregroundStyle(Theme.textSecondary)
+            }
+
+            panel(item, exercise: exercise, rows: rows, shown: shown)
+        }
+        .card(padding: Metrics.cardPadding)
     }
 
     /// 面板現在這一組：點了圓點就是那一組，沒有點就是這個動作的下一組（WorkoutSession.nextSet，和即時動態同一個函式）；
@@ -366,7 +376,7 @@ struct WorkoutEditor<Header: View, Footer: View>: View {
     }
 
     private func panel(_ item: SessionExercise, exercise: Exercise, rows: [SetRowInfo],
-                       shown: (row: SetRowInfo, mode: CurrentSetPanel.Mode)?, items: [SessionExercise]) -> some View {
+                       shown: (row: SetRowInfo, mode: CurrentSetPanel.Mode)?) -> some View {
         let set = shown?.row.set
         let values: SetValues = {
             guard let shown else { return SetValues() }
@@ -375,19 +385,12 @@ struct WorkoutEditor<Header: View, Footer: View>: View {
             }
             return SetLogic.resolved(entered: shown.row.set.values, placeholder: shown.row.placeholder)
         }()
-        let next = items.firstIndex { $0 === item }.flatMap { $0 + 1 < items.count ? items[$0 + 1] : nil }
         return CurrentSetPanel(
             number: shown?.row.number ?? "",
             mode: shown?.mode ?? .allDone,
             dots: rows.map { CurrentSetPanel.Dot(id: $0.set.id, label: $0.number, isDone: $0.set.isCompleted, isShown: $0.set === set) },
             previous: shown?.row.previous.flatMap { previous in
                 LastTime.text(previous, date: shown?.row.previousDate, logType: exercise.logType, unit: unit, place: .column)
-            },
-            upNext: next.flatMap { next in
-                next.exercise.map { nextExercise in
-                    CurrentSetPanel.UpNext(name: nextExercise.name, detail: summary(next, logType: nextExercise.logType),
-                                           open: { focus(on: next) })
-                }
             },
             layout: SetPanel.layout(logType: exercise.logType, equipment: exercise.equipment,
                                     weightStep: exercise.weightStep(unit: unit)),
@@ -431,13 +434,13 @@ struct WorkoutEditor<Header: View, Footer: View>: View {
         )
     }
 
-    /// 「5 組・上次 25 kg」（跑步機只有上次）：縮起來的動作列和「接下來」
+    /// 「5 組・上次 25 kg」（跑步機只有上次）：縮起來的動作列
     private func summary(_ item: SessionExercise, logType: LogType) -> String {
         let count = logType == .cardio ? nil : "\(item.sets.count) 組"
         return [count, item.advice(unit: unit).weightText].compactMap { $0 }.joined(separator: "・")
     }
 
-    /// 點了縮起來的動作或「接下來」：它變成目前的動作，面板是它的下一組
+    /// 點了縮起來的動作：它變成目前的動作，面板是它的下一組
     private func focus(on item: SessionExercise) {
         dismissKeyboard()
         withAnimation(.tap) {
@@ -596,6 +599,15 @@ private struct AdviceLine: View {
     }
 }
 
+private extension View {
+    /// 清單裡自己畫卡片的列：列透明、沒有內距和分隔線
+    func cardRow() -> some View {
+        listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets())
+    }
+}
+
 /// 動作卡片標題旁的角色標記
 struct RoleBadge: View {
     var role: Role
@@ -610,7 +622,7 @@ struct RoleBadge: View {
 }
 
 /// 進行中的訓練裡縮起來的動作（CHANGE_21 §1-1）：名稱、角色、「5 組・上次 25 kg」和每一組完成了沒有的小圓點。
-/// 整列點一下變成目前的動作（TapListRow）
+/// 整張卡點一下變成目前的動作（.tapCard）
 struct CollapsedExerciseRow: View {
     var name: String
     var role: Role
