@@ -131,7 +131,10 @@ private struct MainLiftProgressCard: View {
                             }
                         }
                     }
-                    .scrollClipDisabled()
+                    // 捲動的範圍到卡片的邊緣為止：第一個膠囊和標題對齊，放不下的在卡片裡裁掉，不會畫到卡片外面
+                    .contentMargins(.horizontal, Metrics.cardPadding, for: .scrollContent)
+                    .padding(.horizontal, -Metrics.cardPadding)
+                    .accessibilityIdentifier("mainLiftPicker")
                 } else {
                     Text(exercise.name).font(.title3.bold())
                 }

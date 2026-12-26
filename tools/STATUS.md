@@ -40,7 +40,7 @@
 - CHANGE_10（實機回饋修正、首頁日曆改版、鍵盤收合與點擊提示統一）、CHANGE_11（改用 iOS 26 內建行為、跨日重算、清除舊程式、真實資料驗證）、CHANGE_12（系統的計時文字；放大轉場和系統大標題照規格停下來）、CHANGE_13（首頁兩張卡和系統大標題、設定移到右上角、顏色語意、動作庫精簡）、CHANGE_14（點點日曆回到本週卡、部位色改成系統藍橘、圖表上色、訓練摘要改成推入頁面、平衡卡的空狀態）和 CHANGE_15（標題和按鈕同一列、建立菜單一個畫面、訓練畫面往下拖縮小、觸覺與新紀錄）在 `v1.0-ia` 之後，完整結果在 `tools/CHANGE_10_REPORT.md`～`tools/CHANGE_15_REPORT.md`。
 - 對象：負責 review 和規劃、看不到程式碼的人。內容根據實際程式碼、建置、測試與模擬器截圖整理。
 - 平台：iOS 26、SwiftUI＋SwiftData，App 只給自己用，用免費 Apple ID 安裝。
-- 規模：App＋共用＋小工具約 15,440 行 Swift（其中 DEBUG 的診斷紀錄約 300 行），單元測試約 6,450 行（340 個）、UI 測試約 2,700 行（70 個）。
+- 規模：App＋共用＋小工具約 15,440 行 Swift（其中 DEBUG 的診斷紀錄約 300 行），單元測試約 6,450 行（340 個）、UI 測試約 2,770 行（71 個）。
 - CHANGE_07 開始前的版本打了 git tag `before-change07`（`6f72de3`）。
 - 各次的完整驗收結果、自行決定的事項和實機確認清單在 `tools/CHANGE_07_REPORT.md`～`tools/CHANGE_24_REPORT.md`。
 
@@ -83,7 +83,7 @@
 | **CHANGE_21** | §0 存原文、§1 專注模式（拿掉訓練中的表格、縮起來的動作、圓點導覽、五種組都用面板）、§2 面板的大字白色、§3 上一次的日期＋§6 上次的格式、§4 休息畫面的進出、§5 每格重量、直接輸入、重量尺 | **完成** | G1、G2（392 個）、S1–S6、V1–V8、歷程穩定性、空資料都通過；沒有遇到「先停下來」（重量尺捲動中 850 → 5.3 ms/s）；沒有觸發規則 3。見報告 |
 | **CHANGE_22** | §1 主項格的替代、§2 候選全部列出並標出器材、§3 新增 4 個 DE 上肢爆發動作 | **完成** | G1、G2、V1–V5 都通過；沒有觸發規則 3。見報告 |
 | **CHANGE_23** | §1 首頁先看主項和「查看菜單」、§2 本週七格和訓練狀態的完整日曆、§3 組別的點按範圍和「結束訓練」、§4 三款主題、§5 統計頁 | **完成** | G1、G2（405 個）、對比度、主題對應、歷程穩定性、空資料都通過；沒有觸發規則 3。見報告 |
-| **CHANGE_24** | §0 存原文、§1 同心圓角、§2 訓練卡片少一層框和拿掉「接下來」、§3 設定和新增動作從按鈕展開 | **完成** | G1、G2（410 個）、S1、S2、V1–V4、歷程穩定性、空資料都通過；沒有「先停下來」，沒有觸發規則 3。§2 第一版展開的動畫不見了，錄影比較後修好。見報告 |
+| **CHANGE_24** | §0 存原文、§1 同心圓角、§2 訓練卡片少一層框和拿掉「接下來」、§3 設定和新增動作從按鈕展開 | **完成** | G1、G2（410 個；追加修正後 411 個）、S1、S2、V1–V4、歷程穩定性、空資料都通過；沒有「先停下來」，沒有觸發規則 3。§2 第一版展開的動畫不見了，錄影比較後修好。追加修正：統計主項進步的選單畫到卡片外面。見報告 |
 
 ### 1-3. 實作和文件不一樣的地方
 CHANGE_24（完整清單在 `tools/CHANGE_24_REPORT.md`）：
@@ -206,8 +206,9 @@ CHANGE_07（完整清單在 `tools/CHANGE_07_REPORT.md` 第 2 節）：
 - 主項進步只列 90 天內有紀錄的主項，其他寫一行數量。
 - 摘要浮窗的時間固定 24 小時制。
 
-### 1-4. git log 摘要（共 177 筆，新 → 舊；不含這次的文件 commit）
+### 1-4. git log 摘要（共 178 筆，新 → 舊；不含這次的追加修正）
 ```
+f22e5b3 CHANGE_24: report, SPEC and STATUS updates, verification screenshots
 9043be0 CHANGE_24 §3: open settings and new exercise from their buttons
 e622ef2 CHANGE_24 §2: one frame less in the workout, no 接下來
 e85e5b6 Tests: compare rest countdowns with the time between readings
@@ -497,8 +498,8 @@ tools/      parse_log.py、migration_review.py、pixel_compare.swift、unused_sc
 - Debug（含測試）、Release（模擬器）、Release（iphoneos，不簽署）的 clean build：**0 個 warning、0 個 error**。
 
 ### 5-2. 測試
-- **410 個全部通過**（1 個重跑過，見 CHANGE_24 報告）：單元測試 340、UI 測試 70，iPhone 17 Pro 模擬器（Xcode 27.3），`-parallel-testing-enabled NO`。
-- CHANGE_24 新增：ThemeTests 1（卡片圓角 − 內距 = 按鈕圓角）；UI 測試 CurrentSetPanelUITests 1（點卡片空白處不打開 ⋯、⋯ 打得開、從重量尺往上滑捲動清單而且重量不變）、SheetZoomUITests 3（齒輪、換主題後關閉、＋：打開、點關閉、往下拖關閉後按鈕還看得到、點得到）。改寫：訓練畫面沒有「接下來」、點下方的卡切換動作。
+- **411 個全部通過**（CHANGE_24 追加修正後，一次通過）：單元測試 340、UI 測試 71，iPhone 17 Pro 模擬器（Xcode 27.3），`-parallel-testing-enabled NO`。
+- CHANGE_24 新增：ThemeTests 1（卡片圓角 − 內距 = 按鈕圓角）；UI 測試 CurrentSetPanelUITests 1（點卡片空白處不打開 ⋯、⋯ 打得開、從重量尺往上滑捲動清單而且重量不變）、SheetZoomUITests 3（齒輪、換主題後關閉、＋：打開、點關閉、往下拖關閉後按鈕還看得到、點得到）、MainLiftChartUITests 1（追加修正：主項的選單不會畫到卡片外面，量截圖兩側的留白）。改寫：訓練畫面沒有「接下來」、點下方的卡切換動作。
 - CHANGE_22、CHANGE_23 新增：SubstituteTests 5（輪替表後面的替代、自訂動作、輪替停在原來的位置、不當建議、換主項重建拉／推）、TodayCardsTests（部分候選、空庫、全封存、純有氧計數）、ThemeTests 和 ChartEmphasisTests 改成三款主題和只亮最新一段；UI 測試 SubstituteUITests 2（主項選單兩段、選替代開始訓練、訓練中換動作；核心列出全部候選）。
 - CHANGE_21 新增：WorkoutFocusTests 3（跟著下一組、自己點了以後不動、點的動作做完跟著下一組；全部做完停在最後完成的）、SetPanelTests 5（五種組都有面板、顯示單位來回換算、格子和範圍、直接輸入原樣、標籤）、LastTimeTests 5（今天／昨天／同一年／不同年、上一次欄、「上次」一行、代表組、建立菜單同一個寫法）、WeightStepTests 4（預設跟著設定、只存和預設不同的、每格重量到每個用的地方、備份）、WorkoutActionsTests 1（只改值的存檔標出來）；WeightDialTests 改成捲動位置和長刻度。UI 測試：LastTimeUITests 2、PanelColorUITests 1、WeightStepUITests 2（⋯ 選單的每格重量、直接輸入 31.8）；CurrentSetPanelUITests 改寫成 5 個（沒有表格、圓點、點縮起來的動作、自動切換、五種組）、RestScreenUITests 改寫成 3 個（休息畫面和倒數條、縮小再打開、休息結束）；LiveActivityUITests、TimerTextUITests、KeyboardUITests、NewRecordUITests、DialDragUITests 跟著改。
 - CHANGE_20 新增：UI 測試 RestScreenUITests（完成一組後的休息畫面、+15、回到訓練畫面、跳過）、FinishScreenUITests（「訓練完成」置中、三張小卡、「完成」固定在最下面）；PlanSyncTests 加上「下一次」卡的原因和動作順序和建立菜單一致。改寫：PlanSheetUITests、PlanRulesUITests（日型和動作數的按鈕）、CurrentSetPanelUITests（圓點、休息畫面）、KeyboardUITests 兩個和 LiveActivityUITests（表格在目前這組下面，先捲進畫面或點附近的字）、NewRecordUITests（新紀錄在「訓練完成」下面）；共用的 `scrollIntoView`、`nearestText(above:)`。
@@ -521,6 +522,7 @@ tools/      parse_log.py、migration_review.py、pixel_compare.swift、unused_sc
 **改進（CHANGE_24）**
 - 卡片和裡面按鈕的圓角不同心（28 配 14、16、20 的內距）→ 一條規則：內圓角 = 外圓角 − 內距。
 - 訓練中目前的動作是卡片裡再一層灰框，「接下來」和正下方那一列內容重複 → 一層卡片，拿掉「接下來」。
+- 統計的主項進步，主項多到一列放不下時選單畫到卡片外面（實機回報，CHANGE_23 就有）→ 在卡片裡捲動，超出的部分在卡片邊緣裁掉。
 
 **改進與已修（CHANGE_21）**
 - 訓練中面板和表格做同一件事、同一組的數字出現兩次 → 只有面板，其他動作縮成一列；表格留在編輯過去的訓練。

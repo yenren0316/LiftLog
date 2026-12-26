@@ -132,6 +132,7 @@
 | `dial_measure.txt` | 重量尺的流暢度，修改前後 | §2 |
 | `stability_*_1～5.png`、`stability_pixel_compare.txt` | 歷程穩定性的連拍和比對結果 | 歷程穩定性 |
 | `E_today.png`、`E_plan.png`、`E_stats.png`、`E_library.png` | 空資料 | 空資料 |
+| `F1_stats_main_lift_picker.png` | 統計的主項進步，左邊是 CHANGE_23、右邊是修正後 | 追加修正（第 9 節） |
 
 ## 8. commit 列表
 
@@ -142,4 +143,16 @@
 | `e85e5b6` | Tests: compare rest countdowns with the time between readings |
 | `e622ef2` | CHANGE_24 §2: one frame less in the workout, no 接下來 |
 | `9043be0` | CHANGE_24 §3: open settings and new exercise from their buttons |
-| （這份報告） | CHANGE_24: report, SPEC and STATUS updates, verification screenshots |
+| `f22e5b3` | CHANGE_24: report, SPEC and STATUS updates, verification screenshots |
+| （第 9 節） | CHANGE_24 follow-up: keep the main-lift picker inside its card |
+
+## 9. 追加修正：主項進步的選單畫到卡片外面
+
+安裝到手機之前使用者回報：統計最上面「主項進步」的橫向選單跑到圖外面。
+
+- **原因**：選單的 `ScrollView` 加了 `.scrollClipDisabled()`，主項多到一列放不下時，超出的膠囊一路畫到螢幕邊緣。CHANGE_23 就有，不是這一輪造成的。示範資料有 5 個主項，之前的截圖就看得到，我檢查時漏看了。
+- **修正**（`HistoryStatsView.MainLiftProgressCard`）：拿掉 `.scrollClipDisabled()`；捲動的範圍改成到卡片的邊緣（內容留 `Metrics.cardPadding`），第一個膠囊仍然和標題對齊，超出的部分在卡片邊緣裁掉。其他橫向的清單沒有用 `.scrollClipDisabled()`。
+- **測試**：`MainLiftChartUITests.testMainLiftCapsulesStayInsideTheCard`（新）。放大字體後，量截圖上卡片左右兩側的留白，開頭和捲到最後各一次，並確認捲得到最後一個主項。修正前失敗，修正後通過。
+- **全套**：411 個（單元 340、UI 71）一次全部通過。之前單獨跑相關的 10 個測試時，`ChartSelectionUITests.testTapOnCardioChartSelectsAWeek` 失敗過一次（點「跑步機」後沒有展開），全套裡通過；和第 1 節同一類，判斷是模擬器漏掉點擊，沒有直接的證據。
+- **建置**：Debug（含測試）、Release 模擬器、Release 實機三種 clean build 都是 0 error、0 warning。
+- **歷程穩定性**：修正後重跑一次，四組都「全部相同」；結果和第 1 節一樣，截圖沒有換。
