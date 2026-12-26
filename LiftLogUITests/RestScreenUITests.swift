@@ -27,7 +27,7 @@ final class RestScreenUITests: XCTestCase {
         let before = seconds(countdown.label)
         app.buttons["加 15 秒"].tap()
         try await Task.sleep(for: .seconds(0.6))
-        let afterPlus = seconds(countdown.label)
+        let afterPlus = seconds(countdown.label), plusReadAt = Date()
         XCTAssertGreaterThan(afterPlus, before + 10, "加 15 秒：\(countdown.label)")
 
         // 看訓練內容：倒數條是同一個時間
@@ -35,18 +35,18 @@ final class RestScreenUITests: XCTestCase {
         XCTAssertTrue(rest.waitForNonExistence(timeout: 3), "「看訓練內容」切到訓練內容")
         let bar = app.staticTexts["restCountdown"]
         XCTAssertTrue(bar.waitForExistence(timeout: 3), "倒數條在最上面")
-        XCTAssertEqual(Double(seconds(bar.label)), Double(afterPlus), accuracy: 3, "倒數條和休息畫面同一份倒數：\(bar.label)")
+        assertSameCountdown(seconds(bar.label), afterPlus, readAt: plusReadAt, "倒數條和休息畫面同一份倒數：\(bar.label)")
         XCTAssertTrue(dot(app, "第 2 組", "目前這組").exists, "面板停在下一組（第 2 組）")
 
         // 倒數條 −15，點倒數條回到休息畫面：休息畫面也少了 15 秒
         app.buttons["-15"].tap()
         try await Task.sleep(for: .seconds(0.6))
-        let afterMinus = seconds(bar.label)
+        let afterMinus = seconds(bar.label), minusReadAt = Date()
         XCTAssertLessThan(afterMinus, afterPlus - 10, "倒數條 −15：\(bar.label)")
         attachScreenshot("V6_content_with_bar")
         bar.tap()
         XCTAssertTrue(rest.waitForExistence(timeout: 3), "點倒數條回到休息畫面")
-        XCTAssertEqual(Double(seconds(countdown.label)), Double(afterMinus), accuracy: 3, "休息畫面同步倒數條的 −15：\(countdown.label)")
+        assertSameCountdown(seconds(countdown.label), afterMinus, readAt: minusReadAt, "休息畫面同步倒數條的 −15：\(countdown.label)")
         attachScreenshot("V6_back_to_rest")
 
         // 點「下一組」卡片：切到訓練內容，面板是第 2 組
@@ -151,6 +151,11 @@ final class RestScreenUITests: XCTestCase {
     /// 目前這組的進度圓點（CHANGE_20 §3）
     private func dot(_ app: XCUIApplication, _ label: String, _ value: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND value == %@", label, value)).firstMatch
+    }
+
+    /// 同一份倒數：現在的讀數 = 之前的讀數 − 兩次讀數之間經過的時間（模擬器慢的時候中間會隔好幾秒）
+    private func assertSameCountdown(_ now: Int, _ earlier: Int, readAt: Date, _ message: String) {
+        XCTAssertEqual(Double(now), Double(earlier) - Date().timeIntervalSince(readAt), accuracy: 3, message)
     }
 
     /// 「1:29」「休息 1:29」→ 89
