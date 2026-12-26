@@ -1,0 +1,17 @@
+# CHANGE_24 §2：重量尺的流暢度，修改前（CHANGE_23）和修改後各量一次
+# UI 測試 DialDragUITests（-measureDial YES，來回撥 6 次），iPhone 17 Pro 模擬器、Debug 版，同一台、前後相隔約 1 分鐘，沒有其他工作在跑
+
+## 修改前
+14:22:24.740 idle seconds=2.04 iterations=72 busy=49.7ms hitches=1 hitchRatio=2.1ms/s maxBusy=20.9ms
+14:23:03.240 dial drags=6 seconds=13.83 iterations=1198 busy=2765ms hitches=13 hitchRatio=103.6ms/s maxBusy=289.2ms steps=48 stepAvg=0.01ms stepMax=0.01ms
+14:23:03.240 dial scroll seconds=6.82 busy=1021ms hitches=0 hitchRatio=0.0ms/s maxBusy=16.0ms
+14:23:03.240 dial after seconds=7.01 busy=1744ms hitches=13 hitchRatio=204.4ms/s maxBusy=289.2ms
+
+## 修改後
+14:23:39.660 idle seconds=2.13 iterations=195 busy=51.4ms hitches=1 hitchRatio=2.4ms/s maxBusy=21.7ms
+14:24:17.416 dial drags=6 seconds=13.69 iterations=1148 busy=2653ms hitches=10 hitchRatio=100.2ms/s maxBusy=331.3ms steps=45 stepAvg=0.01ms stepMax=0.02ms
+14:24:17.416 dial scroll seconds=6.80 busy=985ms hitches=1 hitchRatio=0.3ms/s maxBusy=18.7ms
+14:24:17.416 dial after seconds=6.89 busy=1668ms hitches=9 hitchRatio=198.8ms/s maxBusy=331.3ms
+
+## 結論
+# 捲動中 0.0 → 0.3 ms/s，放開後 204.4 → 198.8 ms/s：和修改前相同（各量一次，差距在每次量測的波動內）。
