@@ -14,6 +14,8 @@ struct LibraryView: View {
     @State private var navigation = LibraryNavigation()
     @State private var query = ""
     @State private var showingNew = false
+    /// ＋是「新增動作」的 sheet 展開的來源（CHANGE_24 §3）
+    @Namespace private var newExerciseZoom
 
     var body: some View {
         @Bindable var navigation = navigation
@@ -60,6 +62,7 @@ struct LibraryView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("新增動作", systemImage: "plus") { showingNew = true }
                 }
+                .matchedTransitionSource(id: ZoomSource.newExercise, in: newExerciseZoom)
             }
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "搜尋名稱、別名、英文名")
             .navigationDestination(for: Route.self) { route in
@@ -72,7 +75,9 @@ struct LibraryView: View {
             // 動作詳情的「歷史」和個人紀錄推入訓練摘要頁（CHANGE_14 §4）
             .navigationDestination(for: WorkoutSession.self) { WorkoutSummaryPage(session: $0) }
             .libraryRowActionSheets()
-            .sheet(isPresented: $showingNew) { ExerciseEditView(exercise: nil) }
+            .sheet(isPresented: $showingNew) {
+                ExerciseEditView(exercise: nil).zooms(from: .newExercise, in: newExerciseZoom)
+            }
             #if DEBUG
             // 開發用：-libraryCategory kneeDominant 直接打開該分類；-openArchived YES 打開已封存；
             // -openExercise 臥推 打開該動作的詳情（經過它的分類）

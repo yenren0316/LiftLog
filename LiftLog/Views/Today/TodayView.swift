@@ -5,6 +5,9 @@ import SwiftData
 /// 第 1 層「今天」：只回答「下一次該練什麼？」——「下一次」卡和「本週」卡（CHANGE_13 §2）。
 /// 標題是系統的大標題（§2-5；CHANGE_15 §1 起和齒輪同一列），右上角的齒輪打開設定的 sheet（§1）。統計都從 StatsCache 讀，body 裡不掃描訓練紀錄
 struct TodayView: View {
+    /// 齒輪是設定的 sheet 展開的來源（CHANGE_24 §3，RootView 呈現 sheet）
+    var settingsZoom: Namespace.ID
+
     @Environment(\.modelContext) private var context
     @Environment(WorkoutCoordinator.self) private var coordinator
     @Environment(WorkoutLauncher.self) private var launcher
@@ -57,8 +60,12 @@ struct TodayView: View {
             .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("設定", systemImage: "gearshape") { coordinator.showingSettings = true }
+                    Button("設定", systemImage: "gearshape") {
+                        coordinator.settingsZoomsFromGear = true
+                        coordinator.showingSettings = true
+                    }
                 }
+                .matchedTransitionSource(id: ZoomSource.settings, in: settingsZoom)
             }
         }
     }

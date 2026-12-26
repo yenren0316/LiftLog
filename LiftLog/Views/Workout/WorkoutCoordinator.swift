@@ -57,6 +57,8 @@ final class WorkoutCoordinator {
     var showingTrainingStatus = false
     /// 設定的 sheet（「今天」右上角的齒輪打開，RootView 呈現；CHANGE_13 §1）
     var showingSettings = false
+    /// 設定是齒輪打開的（CHANGE_24 §3）：sheet 從齒輪放大展開。從其他入口打開時是 false，照系統原本的 sheet；關掉後變回 false
+    var settingsZoomsFromGear = false
     /// 設定裡的導覽路徑：放在這裡，換主題重建 sheet 的內容時還停在原本那一頁；關掉時清空
     var settingsPath: [SettingsView.Page] = []
     /// 摘要頁推入後直接進入編輯（補登）；編輯畫面打開後直接打開「新增動作」

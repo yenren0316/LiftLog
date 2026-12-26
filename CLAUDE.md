@@ -151,6 +151,7 @@
     - 下一組只用 `WorkoutSession.nextSet`（S1）；完成一組只用 `WorkoutService.complete`（S2）；目前的動作是 `WorkoutFocus`。
   - 「上次」「上一次」的寫法只用 `LastTime`（值和日期，S5）。每格重量只用 `Exercise.weightStep(unit:)`／`PlanExercise.weightStep(unit:)`（都是 `RoundingSteps.step`，S4）。
   - 分頁列：交給系統的 `.tabBarMinimizeBehavior(.onScrollDown)`，不另外處理（CHANGE_11 §1 刪掉 `.hidesTabBarOnScroll()`）。
+  - 從工具列按鈕打開的 sheet 要放大展開時：`ToolbarItem` 加 `.matchedTransitionSource`，內容加 `.zooms(from:in:)`（`ZoomSource`，CHANGE_24 §3）。
   - 收起鍵盤：`dismissKeyboard()`、`KeyboardDismissOnTap`。不要在鍵盤上方加「完成」。
   - 訓練次數：`TrainingCount.days`；開始訓練：`WorkoutLauncher`。
   - 輪替的四個日型：`RotationRing.nodes`（標記 `WeekCard.rotation`，下次主項和熟悉日讀訓練狀態，CHANGE_19 §2）。重量尺：`WeightRuler`，邏輯在 `WeightDial`（每格是動作的每格重量，CHANGE_19 §3、CHANGE_21 §5）。

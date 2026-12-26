@@ -235,6 +235,28 @@ struct AccentChip: View {
     }
 }
 
+// MARK: - 從按鈕展開的 sheet（CHANGE_24 §3）
+
+/// 工具列的按鈕（`.matchedTransitionSource`）和它打開的 sheet 用同一個 id
+enum ZoomSource: String {
+    /// 「今天」的齒輪 → 設定
+    case settings
+    /// 「動作庫」的＋ → 新增動作
+    case newExercise
+}
+
+extension View {
+    /// sheet 的內容從 source 那個按鈕放大展開、關閉時縮回去（系統的 zoom 轉場）；source 是 nil 時照系統原本的 sheet
+    @ViewBuilder
+    func zooms(from source: ZoomSource?, in namespace: Namespace.ID) -> some View {
+        if let source {
+            navigationTransition(.zoom(sourceID: source, in: namespace))
+        } else {
+            self
+        }
+    }
+}
+
 // MARK: - 點擊回饋與動畫
 
 extension Animation {

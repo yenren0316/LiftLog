@@ -12,6 +12,8 @@ struct RootView: View {
     @AppStorage(WeightUnit.storageKey) private var unit: WeightUnit = .kg
     @Query(filter: #Predicate<WorkoutSession> { $0.endedAt == nil }) private var active: [WorkoutSession]
     private let router = DeepLinkRouter.shared
+    /// 「今天」的齒輪和設定的 sheet（CHANGE_24 §3）：放在換主題重建的範圍外面，換主題後重建的齒輪還是同一個來源
+    @Namespace private var settingsZoom
 
     init() {
         let coordinator = WorkoutCoordinator()
@@ -51,6 +53,7 @@ struct RootView: View {
                     .environment(launcher)
                     .environment(stats)
                     .preferredColorScheme(.dark)
+                    .zooms(from: coordinator.settingsZoomsFromGear ? .settings : nil, in: settingsZoom)
             }
             .onChange(of: theme) {
                 SnapshotWriter.shared.update()
@@ -111,6 +114,7 @@ struct RootView: View {
 
     private func settingsDismissed() {
         coordinator.settingsPath = []
+        coordinator.settingsZoomsFromGear = false
         launcher.sheetDismissed()
     }
 
@@ -124,7 +128,7 @@ struct RootView: View {
             ForEach(AppTab.allCases, id: \.self) { tab in
                 Tab(tab.title, systemImage: tab.systemImage, value: tab) {
                     switch tab {
-                    case .today: TodayView()
+                    case .today: TodayView(settingsZoom: settingsZoom)
                     case .history: HistoryView()
                     case .library: LibraryView()
                     }
