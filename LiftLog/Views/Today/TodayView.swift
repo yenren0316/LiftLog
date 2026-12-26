@@ -28,7 +28,7 @@ struct TodayView: View {
                             PrimaryButton(title: "前往動作庫") { coordinator.tab = .library }
                                 .accessibilityIdentifier("openLibrary")
                         }
-                        .card(padding: 16)
+                        .card(padding: Metrics.cardPadding)
                     } else {
                         NextCardView(content: NextCard.content(
                             active: session.map { NextCard.Active(dayType: $0.dayType, title: $0.title, startedAt: $0.startedAt) },
@@ -105,7 +105,7 @@ private struct NextCardView: View {
                     .accessibilityIdentifier("nextCard")
             }
         }
-        .card(padding: 16)
+        .card(padding: Metrics.cardPadding)
     }
 
     private func caption(_ text: String) -> some View {
@@ -217,7 +217,7 @@ private struct WeekCardView: View {
                         .foregroundStyle(Theme.warning)
                 }
             }
-            .padding(16)
+            .padding(Metrics.cardPadding)
         }
         .buttonStyle(.tapCard)
         .accessibilityIdentifier("weekCard")

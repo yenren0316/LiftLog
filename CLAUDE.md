@@ -139,6 +139,7 @@
     - done 只用在完成的組；danger 是刪除和錯誤。
     - warning 只用在提醒和警示，而且每個地方都同時有圖示或文字，不只靠顏色（文字用 `Text.warning`，前面自動加 `exclamationmark.circle`）。
     - 其他資料（個人紀錄的數字、換算表、增減的正負號）、格線、座標軸和圖表上的文字用 textPrimary／textSecondary，不用綠黃紅表示好壞。今天的外框（本週卡的日曆）是主要文字色。
+- 圓角同心（CHANGE_24 §1）：內圓角 = 外圓角 − 內距。卡片 `Theme.cardRadius` 32，卡片裡有按鈕或方塊（圖示、輸入框、分段選擇、開關、可以點的列）時內距一律 `Metrics.cardPadding` 16，裡面的按鈕和方塊用 `Metrics.buttonRadius`（＝ `cardRadius − cardPadding` ＝ 16），不寫死數字。只有文字或圖表的卡片內距可以不同。不用 `ConcentricRectangle`；系統清單（動作庫、歷程）維持系統的圓角。
 - 共用的做法，不要另寫一套：
   - 可以點的卡片和列：`TapSurfaceStyle`（`.tapCard`／`.tapRow`／`.tapListRow`、`TapListRow`），不用列尾的「›」。
   - 主要按鈕：`PrimaryButton`（實體按鈕 `.tactile`，唇邊 `Theme.accentLip`，CHANGE_19 §1），不另做大按鈕。小按鈕：`.pressable`。

@@ -272,7 +272,7 @@ struct CurrentSetPanel: View {
             Image(systemName: symbol)
                 .font(.title3.weight(.bold))
                 .frame(width: 46, height: 52)
-                .background(Theme.field, in: .rect(cornerRadius: 14, style: .continuous))
+                .background(Theme.field, in: .rect(cornerRadius: Metrics.buttonRadius, style: .continuous))
         }
         .buttonStyle(.pressable)
         .accessibilityLabel(label)
@@ -487,8 +487,8 @@ struct WeightRuler: View {
             Capsule().fill(Theme.accent).frame(width: 3).padding(.vertical, 5)
                 .allowsHitTesting(false)
         }
-        .background(Theme.background, in: .rect(cornerRadius: 14, style: .continuous))
-        .clipShape(.rect(cornerRadius: 14, style: .continuous))
+        .background(Theme.background, in: .rect(cornerRadius: Metrics.buttonRadius, style: .continuous))
+        .clipShape(.rect(cornerRadius: Metrics.buttonRadius, style: .continuous))
         .sensoryFeedback(.selection, trigger: live) { old, new in old != nil && new != nil }
         // 值從外面改了（−／＋、直接輸入、換一組）：尺捲到最接近的格子，值不變
         .onAppear { centered = WeightDial.index(nearest: value, step: step, in: indices) }

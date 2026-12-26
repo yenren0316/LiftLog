@@ -65,7 +65,7 @@ struct TrainingStatusSheet: View {
                 RegionLegend(style: .cells)
             }
         }
-        .card(padding: 16)
+        .card(padding: Metrics.cardPadding)
     }
 
     private func dot(_ color: Color) -> Text {
@@ -82,7 +82,7 @@ struct TrainingStatusSheet: View {
                 rotationRow(row)
             }
         }
-        .card(padding: 16)
+        .card(padding: Metrics.cardPadding)
     }
 
     private func rotationRow(_ row: TrainingStatus.Rotation) -> some View {

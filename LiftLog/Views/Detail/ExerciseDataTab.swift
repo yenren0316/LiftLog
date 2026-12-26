@@ -56,7 +56,7 @@ private struct RecordsCard: View {
                 .tapRowOutset()
             }
         }
-        .card()
+        .card(padding: Metrics.cardPadding)
     }
 
     private func valueText(_ r: PersonalRecords.Record) -> String {
@@ -129,7 +129,7 @@ private struct TrendChartCard: View {
                     .accessibilityValue(selected.map { label($0, metric: metric) } ?? "")
             }
         }
-        .card()
+        .card(padding: Metrics.cardPadding)
     }
 
     private func chart(_ points: [ChartPoints.Point], selected: ChartPoints.Point?, metric: ChartMetric, reversed: Bool) -> some View {
@@ -249,7 +249,7 @@ private struct IntensityCard: View {
                         .keyboardType(.decimalPad)
                         .font(.title3.weight(.semibold).monospacedDigit())
                         .padding(10)
-                        .background(Theme.field, in: .rect(cornerRadius: 10))
+                        .background(Theme.field, in: .rect(cornerRadius: Metrics.buttonRadius, style: .continuous))
                     Text(unit.symbol).foregroundStyle(Theme.textSecondary)
                 }
             }
@@ -277,6 +277,6 @@ private struct IntensityCard: View {
                     .foregroundStyle(Theme.textSecondary)
             }
         }
-        .card()
+        .card(padding: Metrics.cardPadding)
     }
 }

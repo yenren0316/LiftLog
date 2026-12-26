@@ -51,8 +51,12 @@ enum Metrics {
     static let controlHeight: CGFloat = 50
     /// 篩選膠囊的高度
     static let capsuleHeight: CGFloat = 38
-    /// 主按鈕（實體按鈕）的圓角（CHANGE_19 §1：圓角方形，像實體按鍵）
-    static let buttonRadius: CGFloat = 16
+    /// 卡片的內距：卡片裡有按鈕或方塊的一律用它（CHANGE_24 §1）；只有文字或圖表的卡片可以用別的
+    static let cardPadding: CGFloat = 16
+    /// 主按鈕（實體按鈕，CHANGE_19 §1）和卡片裡的方塊（圖示、−／＋、重量尺、輸入框）的圓角：16。
+    /// 和卡片同心（CHANGE_24 §1）：內圓角 = 外圓角 − 內距。不用 ConcentricRectangle：按鈕在卡片中間時離角落太遠，
+    /// 算出來的圓角會和其他按鈕不同
+    static let buttonRadius: CGFloat = Theme.cardRadius - cardPadding
 }
 
 /// 主按鈕的外觀（Button 和 ShareLink 共用）：prominent 是 accent 實心，否則是 field 底。

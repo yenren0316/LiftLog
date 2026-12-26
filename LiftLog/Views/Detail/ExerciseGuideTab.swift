@@ -24,7 +24,7 @@ struct ExerciseGuideTab: View {
                     field("進階", exercise.guideProgression)
                 }
             }
-            .card()
+            .card(padding: Metrics.cardPadding)
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("我的筆記").font(.headline).foregroundStyle(Theme.textSecondary)

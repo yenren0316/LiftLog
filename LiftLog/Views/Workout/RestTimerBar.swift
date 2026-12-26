@@ -29,11 +29,12 @@ struct RestTimerBar: View {
                 }
                 .tint(Theme.textPrimary)
             }
+            // 膠囊按鈕的半徑 18 ＋ 內距 14 = 卡片的圓角 32（CHANGE_24 §1）
             .padding(14)
-            .background(Theme.card, in: .rect(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.separator))
+            .background(Theme.card, in: .rect(cornerRadius: Theme.cardRadius))
+            .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius).stroke(Theme.separator))
             // 按鈕自己接手點擊；其他地方（倒數、進度條、空白）回到休息畫面
-            .contentShape(.rect(cornerRadius: 20))
+            .contentShape(.rect(cornerRadius: Theme.cardRadius))
             .onTapGesture(perform: onTap)
             .accessibilityElement(children: .contain)
             .accessibilityAction(named: "回到休息畫面", onTap)

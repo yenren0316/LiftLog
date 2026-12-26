@@ -17,7 +17,7 @@ struct ThemeSection: View {
                 }
             }
         }
-        .card(padding: 16)
+        .card(padding: Metrics.cardPadding)
     }
 }
 
@@ -55,11 +55,11 @@ private struct ThemeSwatch: View {
                     .background(Color(hex: palette.accent), in: .capsule)
             }
             .padding(8)
-            .background(Color(hex: palette.card), in: .rect(cornerRadius: 12))
+            .background(Color(hex: palette.card), in: .rect(cornerRadius: Metrics.buttonRadius - 6))
             .padding(6)
-            .background(Color(hex: palette.background), in: .rect(cornerRadius: 18))
+            .background(Color(hex: palette.background), in: .rect(cornerRadius: Metrics.buttonRadius))
             .overlay {
-                RoundedRectangle(cornerRadius: 18)
+                RoundedRectangle(cornerRadius: Metrics.buttonRadius)
                     .strokeBorder(isSelected ? Theme.accent : Theme.separator, lineWidth: isSelected ? 2 : 1)
             }
             HStack(spacing: 4) {

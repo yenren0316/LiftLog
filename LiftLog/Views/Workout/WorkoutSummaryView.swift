@@ -106,7 +106,7 @@ struct WorkoutSummaryView: View {
                         .frame(width: 90)
                     Text(unit.symbol).foregroundStyle(Theme.textSecondary)
                 }
-                .card(padding: 16)
+                .card(padding: Metrics.cardPadding)
                 .id("weight")
             }
             .padding(16)

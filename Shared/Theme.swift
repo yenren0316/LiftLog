@@ -192,7 +192,8 @@ enum Theme {
     /// 系統開關和滑動按鈕（白字、白圓鈕）的底色（CHANGE_23 §4）
     static let switchOn = token { $0.switchOn }
 
-    static let cardRadius: CGFloat = 28
+    /// 卡片的圓角。卡片裡的按鈕和方塊用 Metrics.buttonRadius（內圓角 = 外圓角 − 內距，CHANGE_24 §1）
+    static let cardRadius: CGFloat = 32
 
     /// SwiftUI 在 iPhone 上可能從背景的繪製執行緒取色（例如動畫中），所以取色的 closure 不能綁在主執行緒：
     /// App target 預設是 MainActor，Swift 6 會在執行時檢查，不在主執行緒就閃退。

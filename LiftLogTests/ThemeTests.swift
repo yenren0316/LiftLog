@@ -112,6 +112,13 @@ struct ThemeTests {
         }
     }
 
+    /// CHANGE_24 §1：卡片裡的按鈕和方塊和卡片同心——內圓角 = 外圓角 − 內距
+    @MainActor
+    @Test func innerCornersAreConcentricWithTheCard() {
+        #expect(Theme.cardRadius - Metrics.cardPadding == Metrics.buttonRadius)
+        #expect(Theme.cardRadius == 32 && Metrics.cardPadding == 16 && Metrics.buttonRadius == 16)
+    }
+
     /// 完成、提醒、刪除的文字和圖示在卡片上看得清楚
     @Test func statusColorsHaveEnoughContrast() {
         for theme in AppTheme.allCases {

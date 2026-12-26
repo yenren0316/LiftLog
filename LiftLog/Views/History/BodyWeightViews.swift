@@ -171,7 +171,7 @@ struct BodyWeightEntrySheet: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
-                .card()
+                .card(padding: Metrics.cardPadding)
                 if HealthWorkouts.isAvailable {
                     PrimaryButton(title: "從健康 App 帶入", systemImage: "heart.text.square", prominent: false) {
                         showingHealth = true

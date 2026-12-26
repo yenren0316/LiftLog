@@ -96,7 +96,7 @@ struct PlanSheet: View {
                 .font(.footnote)
                 .foregroundStyle(Theme.textSecondary)
         }
-        .card(padding: 16))
+        .card(padding: Metrics.cardPadding))
     }
 
     private func timeRow(_ title: String, @ViewBuilder picker: () -> some View) -> some View {
@@ -339,11 +339,11 @@ private struct SlotRow: View {
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(Theme.textPrimary)
                     .frame(width: 44, height: 44)
-                    .background(Theme.field, in: .rect(cornerRadius: 14, style: .continuous))
+                    .background(Theme.field, in: .rect(cornerRadius: Metrics.buttonRadius, style: .continuous))
                     .accessibilityHidden(true)
             }
         }
-        .padding(16)
+        .padding(Metrics.cardPadding)
     }
 
     /// 選的是建議（第一個）：「建議」和原因（強調色）；換過的：幾天前（中性色）

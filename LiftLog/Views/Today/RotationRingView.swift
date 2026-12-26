@@ -92,7 +92,7 @@ struct RotationPreview: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.field, in: .rect(cornerRadius: 14))
+        .background(Theme.field, in: .rect(cornerRadius: Metrics.buttonRadius, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("ringPreview")
     }

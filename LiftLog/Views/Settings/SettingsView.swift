@@ -136,7 +136,7 @@ private struct UnitsSettings: View {
                     .font(.footnote)
                     .foregroundStyle(Theme.textSecondary)
             }
-            .card()
+            .card(padding: Metrics.cardPadding)
 
             VStack(alignment: .leading, spacing: 10) {
                 Label("強度換算表進位", systemImage: "number").font(.headline)
@@ -145,7 +145,7 @@ private struct UnitsSettings: View {
                 stepper("其他器材（kg）", value: $otherKg, step: 0.5, unit: "kg")
                 stepper("其他器材（lbs）", value: $otherLbs, step: 2.5, unit: "lb")
             }
-            .card()
+            .card(padding: Metrics.cardPadding)
         }
     }
 
@@ -196,7 +196,7 @@ private struct TrainingSettings: View {
                     .font(.footnote)
                     .foregroundStyle(Theme.textSecondary)
             }
-            .card()
+            .card(padding: Metrics.cardPadding)
             .onChange(of: cardioOnlyCounts) { stats.recompute() }
 
             VStack(alignment: .leading, spacing: 8) {
@@ -208,7 +208,7 @@ private struct TrainingSettings: View {
                     .font(.footnote)
                     .foregroundStyle(Theme.textSecondary)
             }
-            .card()
+            .card(padding: Metrics.cardPadding)
 
             VStack(alignment: .leading, spacing: 8) {
                 Toggle(isOn: $liveActivityEnabled) {
@@ -219,7 +219,7 @@ private struct TrainingSettings: View {
                     .font(.footnote)
                     .foregroundStyle(Theme.textSecondary)
             }
-            .card()
+            .card(padding: Metrics.cardPadding)
             .onChange(of: liveActivityEnabled) { LiveActivityController.shared.scheduleSync() }
         }
     }
@@ -256,9 +256,9 @@ private struct BackupSettings: View {
                     showingImporter = true
                 }
             }
-            .card()
+            .card(padding: Metrics.cardPadding)
 
-            AutoBackupList().card()
+            AutoBackupList().card(padding: Metrics.cardPadding)
         }
         .onAppear(perform: refresh)
         .fileImporter(isPresented: $showingImporter, allowedContentTypes: [.json], onCompletion: readImport)

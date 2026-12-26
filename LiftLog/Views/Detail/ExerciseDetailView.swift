@@ -123,7 +123,7 @@ private struct HistoryCard: View {
                 }
             }
         }
-        .card()
+        .card(padding: Metrics.cardPadding)
     }
 }
 

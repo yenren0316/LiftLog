@@ -24,7 +24,7 @@ struct HistoryStatsView: View {
                     } else {
                         Text("完成第一次訓練後，這裡會顯示進步幅度和訓練頻率。")
                             .foregroundStyle(Theme.textSecondary)
-                            .card(padding: 16)
+                            .card(padding: Metrics.cardPadding)
                     }
                     VStack(alignment: .leading, spacing: 10) {
                         BodyWeightCard(expanded: $expanded).id(StatsDetail.weight.rawValue)
@@ -39,7 +39,7 @@ struct HistoryStatsView: View {
                                 .id(StatsDetail.balance.rawValue)
                         }
                     }
-                    .card(padding: 16)
+                    .card(padding: Metrics.cardPadding)
                     .id("summaries")
                 }
                 .padding(.horizontal, 16)
@@ -138,7 +138,7 @@ private struct MainLiftProgressCard: View {
                 MainLiftFocus(name: exercise.name, trend: trend, now: now)
                     .id(exercise.id)
             }
-            .card(padding: 16)
+            .card(padding: Metrics.cardPadding)
         }
     }
 }
@@ -400,7 +400,7 @@ private struct FrequencyCard: View {
                 RegionLegend()
             }
         }
-        .card(padding: 16)
+        .card(padding: Metrics.cardPadding)
         .onChange(of: period) { selected = nil }
         #if DEBUG
         // 開發用：-frequencyPeriod month 切到月；-frequencyPeek 3 顯示倒數第 4 段的標籤（截圖用）
