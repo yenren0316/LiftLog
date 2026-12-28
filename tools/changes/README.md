@@ -28,5 +28,6 @@
 | CHANGE_22 | `CHANGE_22.md` | 使用者在對話裡的話照錄，加上 Claude 依分析和確認的結果整理的範圍和收斂標準 |
 | CHANGE_23 | `CHANGE_23.md` | 使用者在對話裡的話照錄，加上依確認的結果整理的範圍和收斂標準 |
 | CHANGE_24 | `CHANGE_24.md` | 照錄 |
+| CHANGE_25 | `CHANGE_25.md` | 使用者的話照錄，加上 Claude 依確認的示意圖整理的範圍和收斂標準 |
 
 CHANGE_01～05 現在只剩間接的紀錄：`SPEC.md` 開頭每份 CHANGE 的一行摘要、git log 的 commit 訊息（`git log --oneline` 裡的「CHANGE_0N phase…」）、`tools/STATUS.md` 第 1 節的進度表。CHANGE_02 的 phase 6、7 在 STATUS 標為「無法判斷」，就是因為沒有原文。如果還留著原文，放進這個資料夾，檔名用 `CHANGE_0N.md`。
