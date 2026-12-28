@@ -496,12 +496,17 @@ nonisolated extension PlanHistory {
     init(sessions: [WorkoutSession]) {
         self.init(sessions.filter { !$0.isActive }.map { s in
             Session(id: s.id, date: s.startedAt, title: s.title.isEmpty ? "訓練" : s.title, region: s.region, dayType: s.dayType,
-                    items: s.orderedItems.compactMap { item in
-                guard let exercise = item.exercise else { return nil }
-                return Item(exerciseID: exercise.id, category: exercise.category, tags: exercise.tags, role: item.role,
-                            sets: item.completedSets.map(\.values))
-            })
+                    items: s.orderedItems.compactMap { Item($0) })
         })
+    }
+}
+
+nonisolated extension PlanHistory.Item {
+    /// 只留完成的組；動作已經不在（關聯是 nil）時為 nil。訓練報告也用它（CHANGE_25）
+    init?(_ item: SessionExercise) {
+        guard let exercise = item.exercise else { return nil }
+        self.init(exerciseID: exercise.id, category: exercise.category, tags: exercise.tags, role: item.role,
+                  sets: item.completedSets.map(\.values))
     }
 }
 

@@ -157,8 +157,7 @@ nonisolated enum SetFormat {
     /// 「坡度 12・速度 5.5・30 分鐘」；有重量時次數寫「× 3」，沒有重量時「12 下」。沒有任何值時為 nil
     static func single(_ v: SetValues, logType: LogType, unit: WeightUnit) -> String? {
         if logType == .cardio {
-            let parts = [v.incline.map { "坡度 \(Units.number($0))" }, v.speed.map { "速度 \(Units.number($0))" },
-                         v.minutes.map { "\(Units.number($0)) 分鐘" }].compactMap { $0 }
+            let parts = cardioFields(v)
             return parts.isEmpty ? nil : parts.joined(separator: "・")
         }
         let weight = v.weightKg.map { weightText($0, logType: logType, unit: unit) }
@@ -170,6 +169,49 @@ nonisolated enum SetFormat {
         case let (w?, nil): return w
         case let (nil, a?): return a
         case (nil, nil): return nil
+        }
+    }
+
+    /// 有氧的欄位，順序跟訓練畫面一樣：「坡度 12」「速度 5.5」「30 分鐘」；沒有值的不列
+    private static func cardioFields(_ v: SetValues) -> [String] {
+        [v.incline.map { "坡度 \(Units.number($0))" }, v.speed.map { "速度 \(Units.number($0))" },
+         v.minutes.map { "\(Units.number($0)) 分鐘" }].compactMap { $0 }
+    }
+
+    /// 訓練報告的一組（CHANGE_25 §3）：一行列很多組，不寫重量單位（報告開頭寫明）；數字和 single、compact 用同樣的換算。
+    /// 「60×5」、輔助和負重量「輔助 20×5」、自重「12 下」、自重加負重「+10×12」、「45 秒」「+24×60 秒」、
+    /// 「坡度 12、速度 4、30 分鐘」。缺的次數、秒數、分鐘和應該要有的重量（舊紀錄）寫「？」
+    static func listed(_ v: SetValues, logType: LogType, equipment: Equipment, unit: WeightUnit) -> String {
+        if logType == .cardio {
+            return (cardioFields(v) + (v.minutes == nil ? ["？ 分鐘"] : [])).joined(separator: "、")
+        }
+        let timed = logType == .timed
+        let amount = (timed ? v.seconds.map(Units.number) : v.reps.map(String.init)) ?? "？"
+        guard let weight = listedWeight(v.weightKg, logType: logType, equipment: equipment, unit: unit) else {
+            return timed ? "\(amount) 秒" : "\(amount) 下"
+        }
+        return "\(weight)×\(amount)" + (timed ? " 秒" : "")
+    }
+
+    /// listed 的重量；nil 是不用寫（自重）
+    private static func listedWeight(_ kg: Double?, logType: LogType, equipment: Equipment, unit: WeightUnit) -> String? {
+        // 沒有負重也可以完成的動作（SetLogic.canComplete）：自重器材、自重次數、不是負重行走的計時
+        let optional = switch logType {
+        case .weight: equipment == .bodyweight
+        case .bodyweight: true
+        case .timed: !SetLogic.timedRequiresLoad(equipment)
+        case .assisted, .cardio: false
+        }
+        guard let kg else {
+            if optional { return nil }
+            return logType == .assisted ? "輔助 ？" : "？"
+        }
+        let text = unit.format(kg: abs(kg))
+        if kg < 0 { return "輔助 \(text)" }
+        switch logType {
+        case .assisted: return kg == 0 ? "自重" : "輔助 \(text)"
+        case .weight where !optional: return text
+        case .weight, .bodyweight, .timed, .cardio: return kg == 0 ? nil : "+\(text)"
         }
     }
 

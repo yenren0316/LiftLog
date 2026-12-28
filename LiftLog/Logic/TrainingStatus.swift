@@ -63,6 +63,11 @@ nonisolated struct TrainingStatus: Sendable, Equatable {
         return start..<end
     }
 
+    /// 這個日型、有完成組的已結束訓練裡最近的一次（history 由新到舊）。訓練報告的「最後一次各日型」也用它（CHANGE_25）
+    static func lastSession(of dayType: DayType, in history: PlanHistory) -> PlanHistory.Session? {
+        history.sessions.first { $0.dayType == dayType && $0.items.contains { !$0.sets.isEmpty } }
+    }
+
     /// 幾天前（以日曆日算）
     static func daysAgo(_ date: Date, now: Date, calendar: Calendar) -> Int {
         calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day ?? 0
@@ -86,8 +91,7 @@ nonisolated extension TrainingStatus {
         }
         let names = Dictionary(exercises.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         let rotation = DayType.allCases.map { dayType -> Rotation in
-            // history 由新到舊；只算有完成組的訓練
-            let last = history.sessions.first { $0.dayType == dayType && $0.items.contains { !$0.sets.isEmpty } }
+            let last = lastSession(of: dayType, in: history)
             let lastMain = last?.items.first { ($0.role == .maxEffort || $0.role == .dynamicEffort) && !$0.sets.isEmpty }
             let next = PlanRanking.suggestedMain(for: dayType, exercises: exercises, history: history, now: now)
             return Rotation(dayType: dayType, lastDate: last?.date, lastSessionID: last?.id,

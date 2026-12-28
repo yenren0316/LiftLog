@@ -74,8 +74,8 @@ extension WorkoutSession {
         return endedAt.timeIntervalSince(startedAt)
     }
 
-    /// 1:05:30 或 42:10
-    static func format(duration: TimeInterval) -> String {
+    /// 1:05:30 或 42:10（訓練報告在背景也用它，CHANGE_25）
+    nonisolated static func format(duration: TimeInterval) -> String {
         let total = max(0, Int(duration))
         let h = total / 3600, m = (total % 3600) / 60, s = total % 60
         return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%d:%02d", m, s)
