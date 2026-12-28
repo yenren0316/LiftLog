@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 
 /// 第 1 層「歷程」：只回答「我練了什麼、進步了多少？」。分段「紀錄｜統計」（記住上次的選擇），右上角 ⋯ 裡是「補登訓練」
-/// （CHANGE_15 §2：打開和建立菜單同一個畫面，最上面多一張日期和時間的卡片）
+/// （CHANGE_15 §2：打開和建立菜單同一個畫面，最上面多一張日期和時間的卡片）和「訓練報告」（CHANGE_25：選區間、分享 Markdown）
 struct HistoryView: View {
     enum Segment: String, CaseIterable, Identifiable {
         case records, stats
@@ -15,6 +15,7 @@ struct HistoryView: View {
     @Environment(WorkoutLauncher.self) private var launcher
     @Environment(WorkoutCoordinator.self) private var coordinator
     @AppStorage("history.segment") private var segment: Segment = .records
+    @State private var showingReport = false
 
     var body: some View {
         // 導覽路徑在 coordinator：補登時切到歷程、推入摘要頁（CHANGE_14 §4）
@@ -40,16 +41,18 @@ struct HistoryView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button("補登訓練", systemImage: "calendar.badge.plus", action: backfill)
+                        Button("訓練報告", systemImage: "doc.text") { showingReport = true }
                     } label: {
                         Image(systemName: "ellipsis")
                     }
                     .accessibilityLabel("更多")
                 }
             }
+            .sheet(isPresented: $showingReport) { TrainingReportSheet() }
             .navigationDestination(for: Exercise.self) { ExerciseDetailView(exercise: $0) }
             .navigationDestination(for: WorkoutSession.self) { WorkoutSummaryPage(session: $0) }
             #if DEBUG
-            // 開發用：-historySegment stats 切到統計；-openBackfill YES 打開補登；
+            // 開發用：-historySegment stats 切到統計；-openBackfill YES 打開補登；-openReport YES 打開訓練報告；
             // -scrollToBottom 紀錄｜統計 切到那個分段並捲到最底部（CHANGE_08 §2）
             .task {
                 if let raw = UserDefaults.standard.string(forKey: "historySegment"), let value = Segment(rawValue: raw) {
@@ -60,6 +63,7 @@ struct HistoryView: View {
                     segment = value
                 }
                 if UserDefaults.standard.bool(forKey: "openBackfill") { backfill() }
+                if UserDefaults.standard.bool(forKey: "openReport") { showingReport = true }
             }
             #endif
         }

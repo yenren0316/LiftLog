@@ -76,7 +76,7 @@ struct PrimaryButtonLabel: View {
             }
         }
         .font(.headline)
-        .foregroundStyle(prominent ? Theme.onAccent : Theme.textPrimary)
+        .foregroundStyle(prominent ? Theme.onAccent : (isEnabled ? Theme.textPrimary : Theme.textSecondary))
         .frame(maxWidth: .infinity, minHeight: Metrics.controlHeight)
         .background(prominent ? Theme.accent.opacity(isEnabled ? 1 : 0.4) : Theme.field,
                     in: .rect(cornerRadius: Metrics.buttonRadius, style: .continuous))
