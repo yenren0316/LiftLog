@@ -1,8 +1,8 @@
-# CHANGE_25 訓練報告：報告（待 Mac 驗證）
+# CHANGE_25 訓練報告：報告
 
 - 日期：2026-12-28
 - 範圍：`tools/changes/CHANGE_25.md` 的 §1～§5。資料模型、訓練規則、輪替、備份 JSON 的格式都沒有改，不需要資料遷移。
-- 驗證環境：Linux（Swift 6.2 容器，沒有 Xcode）。**沒有建置 App、沒有跑 UI 測試、沒有截圖、沒有安裝到手機**，這些要在 Mac 上做（第 2 節）。
+- 驗證環境：在 Linux（Swift 6.2 容器，沒有 Xcode）上寫和做第一輪驗證（第 1 節），2026-12-28 在 Mac 上完成其他的驗證（第 2 節），通過後合回 `main`。
 - 更新的文件：`SPEC.md`（開頭摘要、第 6 節歷程、第 13 節開發用參數）、`CLAUDE.md`（共用做法）、`tools/STATUS.md`（開頭的狀態、進度表、導覽地圖）、`tools/changes/`。
 
 ## 1. 已經驗證的（Linux）
@@ -33,21 +33,29 @@
 
 另外測了：自訂日期的範圍、民國曆的手機、跨年的日期、體重變化、使用者文字照原樣、從資料庫讀取、檔案內容和複製的文字相同。
 
-## 2. 要在 Mac 上驗證的
+## 2. Mac 驗證結果（2026-12-28）
 
-| 標準 | 內容 | 結果 |
-|---|---|---|
-| G1 | 三種 clean build 0 error、0 warning | 未驗證 |
-| G2 | 全部單元測試和 UI 測試（新的 `TrainingReportUITests` 6 個） | 未驗證；UI 測試還沒跑過 |
-| V1 | 4 週的報告，三款主題各一張 | 未驗證 |
-| V2～V4、E_report | 自訂區間、鍵盤開著、系統分享、沒有訓練的區間 | 未驗證；`TrainingReportUITests` 的附件就是這幾張 |
-| 順暢 | 8 週和兩年的區間，切換時不頓 | 未驗證；結構上讀取、計算、寫檔都不在主執行緒，`testTwoYearsUpdatesQuickly` 只確認 3 秒內更新 |
-| 歷程穩定性 | 四組連拍比對 | 未驗證 |
-| 安裝 | 更新簽署並安裝 | 未做 |
+環境：Xcode 27.3、iPhone 17 Pro 模擬器。App 和測試的程式碼沒有因為驗證而修改。
+
+| 標準 | 內容 | 結果 | 驗證方式 |
+|---|---|---|---|
+| G1 | 三種 clean build 0 error、0 warning | 通過 | Debug（含測試）、Release 模擬器、Release 實機（不簽署） |
+| G2 | 全部單元測試和 UI 測試 | 通過，441 個（單元 364、UI 77），其中 3 個是重跑才通過 | 見下面 |
+| V1 | 4 週的報告，三款主題各一張 | 通過 | 截圖逐張看過：沒有截斷、沒有重疊，顏色跟著主題 |
+| V2～V4、E_report | 自訂區間、鍵盤開著、系統分享、沒有訓練的區間 | 通過 | `TrainingReportUITests` 的附件；分享的是 `.md` 檔 |
+| 空資料 | 完全沒有紀錄 | 通過 | `E_report_nodata.png` |
+| 順暢 | 8 週和兩年的區間，切換時不頓 | 模擬器通過，手感等實機 | `testTwoYearsUpdatesQuickly`：每次切換 3 秒內更新 |
+| 歷程穩定性 | 四組連拍比對 | 通過，四組都「全部相同」 | `stability_pixel_compare.txt` |
+| 範例報告 | 在模擬器上重做 | 通過 | `-dumpReport` 寫出來的和 Linux 上的 `sample_report.md` 只差匯出時間那一行 |
+| 安裝 | 更新簽署並安裝 | 合回 main 之後，手機接上再做 | |
+
+G2 的細節：
+- 為了縮短時間，分成兩組在兩台 iPhone 17 Pro 模擬器上同時跑（一組用 `-only-testing`，另一組用同一份名單 `-skip-testing`，合起來是全部），每一組內部不平行。
+- 第一次 438 個通過、3 個失敗，都是舊的 UI 測試，不在這一輪改的畫面：`ChartSelectionUITests.testTapOnCardioChartSelectsAWeek`、`CurrentSetPanelUITests.testEveryKindOfSetUsesThePanel`、`SubstituteUITests.testStartingWithASubstituteAndReplacingItDuringTheWorkout`。
+- 看過失敗的紀錄和錄影：都是點擊送出後畫面完全沒有反應，和 CHANGE_24 兩台同時跑時漏點擊的樣子相同（為什麼會漏還沒查到）。
+- 這 3 個在一台模擬器上單獨重跑，各 2 次，6 次都通過。沒有改測試，也沒有把失敗略過。
 
 V1 的啟動參數：`-demoData YES -startTab 1 -openReport YES -reportRange 4 -theme.id mist`（`ivory`、`ember`）。
-
-`sample_report.md` 是在 Linux 上用 App 的程式碼、`seed.json` 和 `DemoData` 產生的。要在模擬器上重做：加上 `-dumpReport <路徑>`。日期是相對今天的，內容不會逐字相同。
 
 ## 3. 自行決定的事項
 
@@ -78,7 +86,7 @@ V1 的啟動參數：`-demoData YES -startTab 1 -openReport YES -reportRange 4 -
 
 - 沒有觸發規則 3。
 - 示範資料的「腹肌滾輪」沒有重量，它是重量型、器材不是自重，所以寫成「？×10」。照規則是對的，看起來有點怪。
-- `tools/STATUS.md` 的規模、測試數和 git log 摘要等 Mac 驗證後再更新。
+- 兩台模擬器同時跑 UI 測試時偶爾漏點擊（CHANGE_24 就有），原因還沒查到；單獨跑沒有發生。
 
 ## 5. 實機確認清單
 
@@ -99,3 +107,24 @@ V1 的啟動參數：`-demoData YES -startTab 1 -openReport YES -reportRange 4 -
 | `LiftLog/Views/History/TrainingReportSheet.swift` | 畫面和卡片 |
 | `LiftLogTests/TrainingReportTests.swift`、`LiftLogUITests/TrainingReportUITests.swift` | 測試 |
 | `tools/screens/change25/sample_report.md` | 示範資料的報告 |
+| `tools/screens/change25/` | 截圖（第 7 節） |
+
+## 7. 截圖索引（`tools/screens/change25/`，乾淨安裝＋示範資料，沒有真實資料）
+
+| 檔名 | 內容 | 標準 |
+|---|---|---|
+| `V1_report_mist.png`、`V1_report_ivory.png`、`V1_report_ember.png` | 4 週的報告，三款主題 | V1 |
+| `V2_report_custom.png` | 自訂區間，開始日和結束日 | V2 |
+| `V3_report_message.png` | 輸入「想跟 Claude 說的」，鍵盤開著 | V3 |
+| `V4_report_share.png` | 系統分享，檔案是 `LiftLog_….md` | V4 |
+| `E_report.png` | 沒有訓練的區間，兩個按鈕停用 | E_report |
+| `E_report_nodata.png` | 空資料 | 空資料 |
+| `stability_*_1～5.png`、`stability_pixel_compare.txt` | 歷程穩定性的連拍和比對結果 | 歷程穩定性 |
+
+## 8. commit
+
+- `a114bdd` CHANGE_25 §0: archive the request
+- `dc33ceb` CHANGE_25 §3, §4: training report values and Markdown
+- `1922a83` CHANGE_25 §1, §2: training report sheet from the History menu
+- `ae4261b` CHANGE_25: report, SPEC and STATUS updates, sample report
+- 這份驗證結果、截圖和文件更新：最後一個 commit
