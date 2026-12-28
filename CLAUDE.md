@@ -159,5 +159,6 @@
     - 主項格的替代（器材被占用時）只用 `PlanRanking.substitutes`：不當建議，輪替停在原來的位置（CHANGE_22）。
     - 候選的最近一次完成組（`lastDate`）只用 `PlanHistory.withLastDates` 填；48 小時規則只用 `Recovery.isRecent`；熟悉日只用 `Prescription.isFamiliarization`（經過 `SlotAdvice.make`）（CHANGE_18）。
   - 新紀錄：`NewRecords.find`（估算 1RM 高於這次訓練之前最好的，`PersonalRecords.best1RM`）；完成畫面和摘要頁都呼叫它。
+  - 訓練報告：卡片和 Markdown 都只讀 `TrainingReport.make` 的結果，要加數字就加在這裡；報告只列事實，不寫評語和建議。改 Markdown 格式時，`TrainingReport.formatVersion` 加 1，並更新 `TrainingReportTests.wholeMarkdown`（CHANGE_25）。
   - 觸覺：一律 `.sensoryFeedback`，強度交給系統，不直接呼叫 `UIFeedbackGenerator`（CHANGE_15 §4）。
   - 統計：存檔時在 `StatsCache` 算好，畫面只讀。進行中訓練裡還沒完成的組改值一律用 `WorkoutActions.update`：存檔時標出 `isSavingDraftValues`，統計和小工具快照不重算（CHANGE_21 §5-3）。
